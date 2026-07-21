@@ -1,0 +1,2861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness Directive Builder — PFL Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --charcoal:#1B1F26;
+    --panel:#242A33;
+    --panel-line:#3A4150;
+    --paper:#E7E2D4;
+    --paper-dark:#DAD3BF;
+    --ink:#20241F;
+    --ink-soft:#54503f;
+    --amber:#C8791F;
+    --amber-bright:#E0972F;
+    --stamp-red:#A6362B;
+    --stamp-green:#3E6B4A;
+    --off-white:#EFEBE0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--charcoal);
+    font-family:'IBM Plex Sans',sans-serif;
+    color:var(--off-white);
+    min-height:100vh;
+  }
+  ::selection{background:var(--amber);color:#1B1F26;}
+
+  /* ---- Top bar ---- */
+  .topbar{
+    border-bottom:1px solid var(--panel-line);
+    padding:18px 28px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .topbar .brand{
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:0.12em;
+    font-size:13px;
+    color:var(--amber-bright);
+    text-transform:uppercase;
+  }
+  .topbar .brand b{color:var(--off-white);}
+  .topbar .refs{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:#8891A0;
+    letter-spacing:0.04em;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns:360px 1fr;
+    gap:0;
+    min-height:calc(100vh - 60px);
+  }
+  @media (max-width:920px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  /* ---- Intake panel ---- */
+  .intake{
+    background:var(--panel);
+    border-right:1px solid var(--panel-line);
+    padding:26px 24px 60px;
+  }
+  .intake h2{
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--off-white);
+    margin:0 0 4px;
+  }
+  .intake .sub{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:#8891A0;
+    margin-bottom:22px;
+  }
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:#9FA8B5;
+    margin-bottom:6px;
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  select, input[type=number], input[type=text]{
+    width:100%;
+    background:var(--charcoal);
+    border:1px solid var(--panel-line);
+    color:var(--off-white);
+    padding:9px 10px;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:13.5px;
+    border-radius:2px;
+  }
+  select:focus, input:focus{
+    outline:none;
+    border-color:var(--amber);
+  }
+  fieldset{
+    border:1px solid var(--panel-line);
+    border-radius:2px;
+    padding:12px 12px 4px;
+    margin:0 0 16px;
+  }
+  legend{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--amber-bright);
+    padding:0 6px;
+  }
+  .chk{
+    display:flex;
+    align-items:flex-start;
+    gap:9px;
+    margin-bottom:10px;
+    font-size:13px;
+    line-height:1.35;
+  }
+  .chk input{margin-top:3px;accent-color:var(--amber);width:15px;height:15px;flex:none;}
+  .chk .lbl{color:var(--off-white);}
+  .chk .desc{display:block;font-size:11px;color:#8891A0;margin-top:1px;}
+  textarea{
+    width:100%;
+    background:var(--charcoal);
+    border:1px solid var(--panel-line);
+    color:var(--off-white);
+    padding:9px 10px;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:13px;
+    border-radius:2px;
+    min-height:56px;
+    resize:vertical;
+  }
+  .genbtn{
+    width:100%;
+    margin-top:8px;
+    background:var(--amber);
+    color:#1B1F26;
+    border:none;
+    padding:13px;
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    cursor:pointer;
+    border-radius:2px;
+    transition:background .15s ease;
+  }
+  .genbtn:hover{background:var(--amber-bright);}
+  .disclaimer{
+    margin-top:18px;
+    font-size:11px;
+    color:#8891A0;
+    line-height:1.5;
+    border-top:1px solid var(--panel-line);
+    padding-top:14px;
+  }
+
+  /* ---- Output / document area ---- */
+  .doc-wrap{
+    background:
+      radial-gradient(ellipse at top left, rgba(255,255,255,0.03), transparent 60%),
+      var(--charcoal);
+    padding:40px 44px 80px;
+  }
+  .empty-state{
+    max-width:520px;
+    margin:80px auto;
+    text-align:center;
+    color:#6B7280;
+  }
+  .empty-state .mark{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:46px;
+    color:var(--panel-line);
+    margin-bottom:14px;
+  }
+  .empty-state h3{
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    color:#9FA8B5;
+    font-size:17px;
+    letter-spacing:0.03em;
+    margin-bottom:8px;
+  }
+  .empty-state p{font-size:13px;line-height:1.6;}
+
+  .paper{
+    background:var(--paper);
+    color:var(--ink);
+    max-width:820px;
+    margin:0 auto;
+    padding:38px 42px 46px;
+    border-radius:1px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.55);
+    position:relative;
+  }
+  .paper::before{
+    content:"";
+    position:absolute;inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.015) 0px, transparent 1px, transparent 3px);
+    pointer-events:none;
+  }
+  .doc-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:18px;
+  }
+  .doc-head .title{
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:0.01em;
+  }
+  .doc-head .doc-id{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:right;
+    line-height:1.6;
+  }
+  .memo-line{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-bottom:3px;
+  }
+  .memo-line b{color:var(--ink);font-weight:600;}
+
+  /* dog-tag profile strip */
+  .profile-strip{
+    display:flex;
+    gap:0;
+    margin:22px 0 26px;
+    border:1.5px solid var(--ink);
+    border-radius:3px;
+    overflow:hidden;
+  }
+  .profile-strip .cell{
+    flex:1;
+    padding:10px 14px;
+    border-right:1px solid var(--ink);
+  }
+  .profile-strip .cell:last-child{border-right:none;}
+  .profile-strip .cell .k{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9.5px;
+    letter-spacing:0.09em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:3px;
+  }
+  .profile-strip .cell .v{
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:16px;
+  }
+
+  h4.section-h{
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:13.5px;
+    letter-spacing:0.09em;
+    text-transform:uppercase;
+    margin:26px 0 10px;
+    padding-bottom:6px;
+    border-bottom:1px solid rgba(32,36,31,0.25);
+  }
+
+  /* component matrix */
+  .matrix{
+    width:100%;
+    border-collapse:collapse;
+    margin-bottom:6px;
+  }
+  .matrix th{
+    text-align:left;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    padding:6px 8px;
+    border-bottom:1px solid rgba(32,36,31,0.3);
+  }
+  .matrix td{
+    padding:9px 8px;
+    font-size:12.5px;
+    border-bottom:1px solid rgba(32,36,31,0.12);
+    vertical-align:top;
+  }
+  .matrix td.comp-name{font-weight:600;}
+  .stamp{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    padding:3px 8px;
+    border-width:1.5px;
+    border-style:solid;
+    border-radius:2px;
+    transform:rotate(-3deg);
+  }
+  .stamp.exempt{color:var(--stamp-red);border-color:var(--stamp-red);}
+  .stamp.tested{color:var(--stamp-green);border-color:var(--stamp-green);}
+  .stamp.modality{color:var(--amber);border-color:var(--amber);}
+
+  /* phase cards */
+  .phase{
+    border:1px solid rgba(32,36,31,0.25);
+    border-radius:3px;
+    margin-bottom:14px;
+    overflow:hidden;
+  }
+  .phase-head{
+    background:var(--paper-dark);
+    padding:9px 14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+  }
+  .phase-head .name{
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:13.5px;
+    letter-spacing:0.03em;
+  }
+  .phase-head .weeks{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+  }
+  .phase-body{padding:12px 16px 14px;}
+  .day{
+    margin-bottom:10px;
+    padding-bottom:10px;
+    border-bottom:1px dashed rgba(32,36,31,0.2);
+  }
+  .day:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+  .day .dname{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--ink);
+    margin-bottom:3px;
+  }
+  .day .ddesc{font-size:12.5px;line-height:1.55;color:var(--ink);}
+  .day .dnote{font-size:11.5px;color:var(--stamp-red);margin-top:3px;font-style:italic;}
+  .exlist{width:100%;border-collapse:collapse;margin-top:7px;}
+  .exlist th{
+    text-align:left;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    padding:3px 6px 4px 0;
+    border-bottom:1px solid rgba(32,36,31,0.25);
+  }
+  .exlist td{
+    padding:4px 6px 4px 0;
+    font-size:12px;
+    vertical-align:top;
+    border-bottom:1px dotted rgba(32,36,31,0.15);
+  }
+  .exlist td.exname{font-weight:600;width:38%;}
+  .focustag{
+    display:block;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:500;
+    font-size:9px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin-top:1px;
+  }
+  .exlist td.exsr{width:24%;color:var(--ink);}
+  .exlist td.exload{color:var(--ink-soft);}
+  .swap-btn{
+    background:transparent;
+    border:1px solid var(--ink-soft);
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    padding:3px 7px;
+    border-radius:2px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .swap-btn:hover{border-color:var(--amber);color:var(--amber);}
+  .exlist th.swapcol, .exlist td.swapcol{width:1%;text-align:right;}
+  .eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;}
+  .restr-block{border:1px solid var(--panel-line);border-radius:2px;padding:10px 12px;margin-bottom:10px;}
+  .restr-block:last-child{margin-bottom:0;}
+  .restr-head{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--amber-bright);margin-bottom:6px;
+  }
+  .eqgrid .chk{margin-bottom:6px;}
+  .roster-btn{
+    width:100%;
+    background:transparent;
+    border:1px solid var(--panel-line);
+    color:#9FA8B5;
+    padding:11px;
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:12.5px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    cursor:pointer;
+    border-radius:2px;
+  }
+  .roster-btn:hover{border-color:var(--amber);color:var(--amber-bright);}
+  .roster-section{margin-top:20px;padding-top:16px;border-top:1px solid var(--panel-line);}
+  .roster-table{width:100%;border-collapse:collapse;margin-top:6px;}
+  .roster-table th{
+    text-align:left;font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.05em;
+    text-transform:uppercase;color:var(--ink-soft);padding:6px 8px;border-bottom:1px solid rgba(32,36,31,0.3);
+  }
+  .roster-table td{padding:8px;font-size:12px;border-bottom:1px solid rgba(32,36,31,0.15);vertical-align:middle;}
+  .roster-table .view-btn{
+    background:var(--amber);color:#1B1F26;border:none;padding:6px 10px;font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;font-weight:700;text-transform:uppercase;cursor:pointer;border-radius:2px;
+  }
+  .roster-directive{margin-top:14px;padding-top:14px;border-top:2px dashed rgba(32,36,31,0.3);}
+  .roster-note{
+    background:rgba(200,121,31,0.08);border-left:3px solid var(--amber);padding:10px 12px;
+    font-size:11.5px;line-height:1.5;margin-bottom:12px;color:var(--ink);
+  }
+
+  .notes-box{
+    background:rgba(200,121,31,0.08);
+    border-left:3px solid var(--amber);
+    padding:12px 14px;
+    font-size:12.5px;
+    line-height:1.6;
+    margin-top:8px;
+  }
+  .notes-box ul{margin:6px 0 0;padding-left:18px;}
+
+  .footer-note{
+    margin-top:30px;
+    padding-top:14px;
+    border-top:1px solid rgba(32,36,31,0.25);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+
+  /* ---- Tab nav ---- */
+  .tabbar{
+    display:flex;
+    gap:2px;
+    padding:0 28px;
+    background:var(--panel);
+    border-bottom:1px solid var(--panel-line);
+  }
+  .tabbtn{
+    background:transparent;
+    border:none;
+    border-bottom:2px solid transparent;
+    color:#8891A0;
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:12.5px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    padding:12px 16px;
+    cursor:pointer;
+  }
+  .tabbtn:hover{color:var(--off-white);}
+  .tabbtn.active{color:var(--amber-bright);border-bottom-color:var(--amber);}
+
+  /* ---- Glossary ---- */
+  .glossary-wrap{
+    padding:36px 44px;
+    max-width:900px;
+    margin:0 auto;
+  }
+  .glossary-wrap .paper{max-width:100%;}
+  .gloss-table{width:100%;border-collapse:collapse;margin-top:10px;}
+  .gloss-table th{
+    text-align:left;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.06em;
+    text-transform:uppercase;color:var(--ink-soft);padding:7px 10px;border-bottom:1px solid rgba(32,36,31,0.3);
+  }
+  .gloss-table td{padding:8px 10px;font-size:13px;border-bottom:1px solid rgba(32,36,31,0.12);vertical-align:top;}
+  .gloss-table td.term{font-family:'IBM Plex Mono',monospace;font-weight:700;white-space:nowrap;}
+  .gloss-table td.src{font-size:10.5px;color:var(--ink-soft);white-space:nowrap;}
+  .role-table td.term{white-space:normal;width:22%;}
+  .role-table td.src{width:8%;text-align:center;}
+  .gloss-cat{
+    font-family:'IBM Plex Sans Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:0.04em;
+    text-transform:uppercase;margin:22px 0 4px;padding-bottom:5px;border-bottom:1px solid rgba(32,36,31,0.25);
+  }
+  .gloss-cat:first-child{margin-top:0;}
+  .flag-ok{color:var(--stamp-green);font-weight:700;}
+  .flag-warn{color:var(--amber);font-weight:700;}
+  .flag-overdue{color:var(--stamp-red);font-weight:700;}
+  .checklist{list-style:none;margin:0;padding:0;}
+  .checklist li{padding:5px 0;border-bottom:1px dotted rgba(32,36,31,0.15);}
+  .checklist li:last-child{border-bottom:none;}
+  .checklist label{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;cursor:pointer;}
+  .checklist input[type=checkbox]{margin-top:2px;flex:none;width:14px;height:14px;accent-color:var(--amber);cursor:pointer;}
+  .checklist label.done{color:var(--ink-soft);text-decoration:line-through;}
+  .checklist .cite{color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;font-size:10px;margin-left:6px;text-decoration:none;}
+  .admin-btn{
+    background:var(--amber);color:#1B1F26;border:none;padding:9px 14px;font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;font-size:12px;letter-spacing:0.04em;text-transform:uppercase;cursor:pointer;border-radius:2px;margin-right:8px;
+  }
+  .admin-btn.secondary{background:transparent;border:1px solid var(--ink-soft);color:var(--ink-soft);}
+
+  .print-btn{
+    display:block;
+    max-width:820px;
+    margin:14px auto 0;
+    background:transparent;
+    border:1px solid var(--panel-line);
+    color:#9FA8B5;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:9px 14px;
+    cursor:pointer;
+    border-radius:2px;
+  }
+  .print-btn:hover{border-color:var(--amber);color:var(--amber-bright);}
+
+  @media print{
+    .no-print, .swap-btn, th.swapcol, td.swapcol{display:none !important;}
+    *{
+      -webkit-print-color-adjust:exact !important;
+      print-color-adjust:exact !important;
+      color-adjust:exact !important;
+    }
+    .intake, .topbar, .tabbar, .print-btn{display:none;}
+    .doc-wrap{padding:0;background:#fff;}
+    .paper{box-shadow:none;max-width:100%;}
+    body{background:#fff;}
+    .stamp{transform:none;}
+    .matrix tr, .day, .phase, .profile-strip, .notes-box{page-break-inside:avoid;break-inside:avoid;}
+    .roster-table tr{page-break-inside:avoid;break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool</div>
+  <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
+</div>
+
+<div class="tabbar">
+  <button type="button" class="tabbtn" id="tab-admin" onclick="showTab('admin')">Administrative</button>
+  <button type="button" class="tabbtn active" id="tab-builder" onclick="showTab('builder')">Directive Builder</button>
+  <button type="button" class="tabbtn" id="tab-runbuilder" onclick="showTab('runbuilder')">Run Builder</button>
+  <button type="button" class="tabbtn" id="tab-glossary" onclick="showTab('glossary')">Acronym Glossary</button>
+</div>
+
+<div id="view-builder">
+<div class="layout">
+  <div class="intake">
+    <h2>Member Profile Intake</h2>
+    <div class="sub">Enter no names or personal identifiers — profile-only</div>
+
+    <form id="intakeForm" onsubmit="generate(); return false;">
+    <div class="row2">
+      <div class="field">
+        <label for="m_fname">First Name (demo label only)</label>
+        <input type="text" id="m_fname" placeholder="e.g. Jane — not a real member">
+      </div>
+      <div class="field">
+        <label for="m_lname">Last Name (demo label only)</label>
+        <input type="text" id="m_lname" placeholder="e.g. Doe — not a real member">
+      </div>
+    </div>
+    <div class="field">
+      <label for="gender">Gender</label>
+      <select id="gender">
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+      </select>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="age">Age</label>
+        <input type="number" id="age" min="17" max="65" value="28">
+      </div>
+      <div class="field">
+        <label for="timeline">Goal Timeline</label>
+        <select id="timeline">
+          <option value="8">8-week block</option>
+          <option value="12">12-week block</option>
+          <option value="6">6-week block (short)</option>
+          <option value="4">4-week block (very short)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="height">Height (in)</label>
+        <input type="number" id="height" min="48" max="84" value="68">
+      </div>
+      <div class="field">
+        <label for="weight">Weight (lb)</label>
+        <input type="number" id="weight" min="80" max="400" value="170">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="waist">Waist Measurement (in, optional)</label>
+        <input type="number" id="waist" min="20" max="70" step="0.5" placeholder="e.g. 34">
+      </div>
+      <div class="field">
+        <label for="whtr_date">Last WHtR Check Date</label>
+        <input type="date" id="whtr_date">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="sprint_2mile">Most Recent 2.0-Mile PFRA Time (mm:ss)</label>
+        <input type="text" id="sprint_2mile" placeholder="e.g. 16:00" pattern="[0-9]{1,2}:[0-9]{2}">
+      </div>
+      <div class="field">
+        <label for="sprint_1600m_reassess">1-Mile Reassessment Time (mm:ss, optional)</label>
+        <input type="text" id="sprint_1600m_reassess" placeholder="Enter after wk 4-5 reassessment" pattern="[0-9]{1,2}:[0-9]{2}">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="objective">Primary Objective</label>
+      <select id="objective">
+        <option value="general">General conditioning / maintain</option>
+        <option value="retest">Preparing for reassessment</option>
+        <option value="rtd">Return-to-duty progression</option>
+        <option value="fip">Fitness Reconditioning Program (FRP)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="ability">Current Ability Level (PFRA Score Band)</label>
+      <select id="ability">
+        <option value="1">Level 1 — PFRA score &lt;75</option>
+        <option value="2" selected>Level 2 — PFRA score 75–90</option>
+        <option value="3">Level 3 — PFRA score 90+</option>
+      </select>
+      <div class="sub" style="margin-top:4px;">Drives rep scaling on every exercise, plus Long Slow Run distance targets.</div>
+    </div>
+
+    <fieldset>
+      <legend>Documented Restrictions</legend>
+
+      <div class="restr-block">
+        <div class="restr-head">Cardiorespiratory</div>
+        <select id="cardio_type">
+          <option value="none">Not restricted — test normally</option>
+          <option value="modality">Exercise Modality Exemption (excused from 2.0-mi run, cleared for HAMR — no PFRA Hold)</option>
+          <option value="component">Component Exemption (excused from cardio entirely — PFRA Hold)</option>
+        </select>
+      </div>
+
+      <div class="restr-block">
+        <div class="restr-head">Upper Extremity (Muscular Strength)</div>
+        <select id="strength_type">
+          <option value="none">Not restricted — test normally</option>
+          <option value="modality">Exercise Modality Exemption (excused from push-up, cleared for HRPU — no PFRA Hold)</option>
+          <option value="component">Component Exemption (excused from strength entirely — PFRA Hold)</option>
+        </select>
+      </div>
+
+      <div class="restr-block">
+        <div class="restr-head">Core Endurance</div>
+        <select id="core_type">
+          <option value="none">Not restricted — test normally</option>
+          <option value="modality">Exercise Modality Exemption (excused from sit-up, cleared for CLRC/Plank — no PFRA Hold)</option>
+          <option value="component">Component Exemption (excused from core entirely — PFRA Hold)</option>
+        </select>
+      </div>
+
+      <div class="restr-block">
+        <div class="restr-head">Lower Extremity</div>
+        <div class="sub" style="margin-bottom:6px;">Not an official PFRA test component — does not affect PFRA Hold or the Component Status Matrix, only training programming below.</div>
+        <select id="lower_type">
+          <option value="none">Not restricted</option>
+          <option value="partial">Restricted — avoid loaded lower-body work and high-impact cardio</option>
+          <option value="full">Fully Restricted — avoid all lower-body-loading exercise, including leg-driven cardio and lower-body mobility work</option>
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Other Status</legend>
+      <div class="chk">
+        <input type="checkbox" id="r_preg">
+        <label for="r_preg"><span class="lbl">Pregnancy profile</span><span class="desc">Prohibited from PFRA — composite exemption per para 4.1.4</span></label>
+      </div>
+      <div class="field" style="margin-left:24px;margin-top:-4px;">
+        <label for="preg_stage">Pregnancy/Postpartum Stage (if checked above)</label>
+        <select id="preg_stage">
+          <option value="t1">1st Trimester</option>
+          <option value="t2">2nd Trimester</option>
+          <option value="t3">3rd Trimester</option>
+          <option value="pp1">Postpartum 0-6 weeks</option>
+          <option value="pp2">Postpartum 7-12 weeks</option>
+          <option value="pp3">Postpartum 13-18 weeks</option>
+        </select>
+        <div class="sub" style="margin-top:4px;">Condensed from the official Pregnancy &amp; Postpartum Performance Training Guide (P3T Program, June 2025). Always confirm with the member's OB/medical provider before use.</div>
+      </div>
+      <div class="chk">
+        <input type="checkbox" id="r_standing">
+        <label for="r_standing"><span class="lbl">No prolonged standing / static hold</span><span class="desc">Timed forearm plank restricted, on top of any core status above</span></label>
+      </div>
+      <div class="chk">
+        <input type="checkbox" id="r_pfra_fail">
+        <label for="r_pfra_fail"><span class="lbl">PFRA Failure — enroll in FRP</span><span class="desc">Independent of any medical exemption above; auto-enrolls in Fitness Reconditioning Program</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Equipment Available</legend>
+      <div class="eqgrid">
+        <div class="chk"><input type="checkbox" id="eq_barbell" checked><label for="eq_barbell"><span class="lbl">Barbell/Plates</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_dumbbell" checked><label for="eq_dumbbell"><span class="lbl">Dumbbells</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_kettlebell" checked><label for="eq_kettlebell"><span class="lbl">Kettlebells</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_machine" checked><label for="eq_machine"><span class="lbl">Machines/Cables</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_band" checked><label for="eq_band"><span class="lbl">Bands</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_medball" checked><label for="eq_medball"><span class="lbl">Med Balls</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_sandbag" checked><label for="eq_sandbag"><span class="lbl">Sandbags</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_sled" checked><label for="eq_sled"><span class="lbl">Sled/Tire</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_cardio" checked><label for="eq_cardio"><span class="lbl">Cardio Machines</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_pool" checked><label for="eq_pool"><span class="lbl">Pool Access</span></label></div>
+        <div class="chk"><input type="checkbox" id="eq_battleropes" checked><label for="eq_battleropes"><span class="lbl">Battle Ropes</span></label></div>
+      </div>
+      <div class="sub" style="margin-top:6px;">Bodyweight-only exercises are always included. Unchecking a category removes exercises needing it — the tool falls back to broader options if a day would otherwise come up short.</div>
+    </fieldset>
+
+    <div class="row2">
+      <div class="field">
+        <label for="expiry">AF Form 469 Expiration (optional)</label>
+        <input type="date" id="expiry">
+      </div>
+      <div class="field">
+        <label for="hold_start">Date Placed on PFRA Hold (optional)</label>
+        <input type="date" id="hold_start">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="notes">Profile notes (from AF Form 469, optional)</label>
+      <textarea id="notes" placeholder="e.g. LIMFAC: no running >10 min through 15 Sep; cleared for bike/elliptical"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="dietitian_notes">Dietitian Programming (fill in after appointment, optional)</label>
+      <textarea id="dietitian_notes" placeholder="Enter what the member receives from the dietitian/nutritionist here"></textarea>
+    </div>
+
+    <button type="submit" class="genbtn">Generate Fitness Directive</button>
+    <button type="button" class="roster-btn" style="margin-top:8px;" onclick="addFormMemberToRoster()">Add This Profile to Roster (Demo)</button>
+    </form>
+
+    <div class="roster-section">
+      <label style="display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:#9FA8B5;margin-bottom:6px;">Roster Preview (Demo)</label>
+      <div class="sub" style="margin-bottom:10px;">Generates randomized, synthetic member profiles — not real data — to preview what a multi-member roster view could look like.</div>
+      <button type="button" class="roster-btn" onclick="generateRoster()">Reset: Generate Randomized Roster (6 synthetic members)</button>
+      <button type="button" class="roster-btn" style="margin-top:8px;" onclick="clearRoster()">Clear Roster</button>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--panel-line);">
+        <div class="sub" style="margin-bottom:8px;">Save the current roster to a file, or load one back in — nothing here is stored automatically, so this is the only way to keep a roster between sessions.</div>
+        <button type="button" class="roster-btn" onclick="exportRosterJSON()">Export Roster to File</button>
+        <button type="button" class="roster-btn" style="margin-top:8px;" onclick="document.getElementById('roster-import-file').click()">Import Roster from File</button>
+        <input type="file" id="roster-import-file" accept=".json,application/json" style="display:none;" onchange="importRosterJSON(event)">
+        <div id="roster-import-status" class="sub" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      This tool builds training programming around restrictions a medical authority has already documented — it does not diagnose, clear, or determine medical necessity. It does not calculate official PFRA scores; use myFitness / the current AF Form 469 for that. Verify current component rules with your UFPM before finalizing any plan. The First/Last Name fields above are demo labels only — use a fake name for presentations, never a real member's name. Nothing typed into this tool is stored or transmitted anywhere; it exists only in this browser tab.
+    </div>
+  </div>
+
+  <div class="doc-wrap" id="docwrap">
+    <div class="empty-state">
+      <div class="mark">⌁</div>
+      <h3>No directive generated</h3>
+      <p>Fill in the member profile and documented restrictions on the left, then generate a phased fitness directive built around what they can safely train.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="view-glossary" style="display:none;">
+  <div class="glossary-wrap">
+    <div class="paper">
+      <div class="doc-head">
+        <div><div class="title">Acronym Glossary</div></div>
+        <div class="doc-id">REF AFMAN36-2905 / Playbook 2.0<br>47 TERMS, A-Z</div>
+      </div>
+      <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
+        Every term below is used somewhere in this tool's output, sorted alphabetically. Terms sourced from AFMAN36-2905 or the Warfighter's Fitness Playbook 2.0 are marked accordingly; a few are general fitness-industry shorthand or specific to this tool.
+      </div>
+
+      <table class="gloss-table">
+        <thead><tr><th>Term</th><th>Meaning</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td class="term">AF</td><td>Air Force</td><td class="src">—</td></tr>
+          <tr><td class="term">AFMAN</td><td>Air Force Manual, e.g. AFMAN36-2905 — the current governing publication for this program</td><td class="src">—</td></tr>
+          <tr><td class="term">AFP</td><td>Adaptive Fitness Program — unit-led training required for any member on PFRA Hold</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">AMRO</td><td>Airman Medical Readiness Optimization (Board) — reviews members on PFRA Hold for a year or more for a retention/referral recommendation</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">AQI</td><td>Air Quality Index — PFRAs should be suspended above AQI 100 per para 4.4.2</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">ARC</td><td>Air Reserve Component (Guard/Reserve) — follows a 12-month assessment cycle where Regular AF follows 6 months</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">BMI</td><td>Body Mass Index — the older body composition metric; current standard is WHtR, not BMI</td><td class="src">Legacy usage</td></tr>
+          <tr><td class="term">CLRC</td><td>Cross-Legged Reverse Crunch — one of the three authorized core endurance test exercises</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">CSV</td><td>Comma-Separated Values — the file format used by the Administrative tab's roster export</td><td class="src">This tool</td></tr>
+          <tr><td class="term">DAFI</td><td>Department of the Air Force Instruction, e.g. DAFI 48-151 — a separate publication from AFMAN36-2905; source for specific heat/thermal-stress thresholds this tool does not include</td><td class="src">—</td></tr>
+          <tr><td class="term">DAFMAN</td><td>Department of the Air Force Manual — the prior designation for the same publication (superseded by AFMAN naming)</td><td class="src">—</td></tr>
+          <tr><td class="term">DB</td><td>Dumbbell</td><td class="src">General fitness</td></tr>
+          <tr><td class="term">EXEMPT</td><td>Component Exemption — member is excused from that entire test component; triggers PFRA Hold</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">FAC</td><td>Fitness Assessment Cell — the installation-level cell that administers official PFRAs</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">FIM</td><td>Fitness Information Manager — provides UFPM training at the installation level</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">FITT</td><td>Frequency, Intensity, Time, Type — the basic training-variable framework</td><td class="src">Playbook 2.0</td></tr>
+          <tr><td class="term">FOSI</td><td>Form Over Speed and Intensity — master the movement before adding load or pace</td><td class="src">Playbook 2.0</td></tr>
+          <tr><td class="term">FRP</td><td>Fitness Reconditioning Program — one of this tool's selectable training objectives, for a member following an unsatisfactory PFRA (replaces the older "FIP" term)</td><td class="src">AF usage</td></tr>
+          <tr><td class="term">GSU</td><td>Geographically Separated Unit — referenced for climate-waiver authority alongside Wing/Detachment commanders</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">HAMR</td><td>High Aerobic Multi-shuttle Run (20-meter) — alternate cardio test to the 2.0-mile run</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">HAWC</td><td>Health and Wellness Center</td><td class="src">AF usage</td></tr>
+          <tr><td class="term">HOLD / READY</td><td>PFRA Hold (not authorized to test) vs. Ready (authorized on normal cycle) — shown in the roster status column</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">HR</td><td>Hand Release, as in "HR Push-Up" (not to be confused with heart rate)</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">HRPU</td><td>Hand Release Push-Up — the 2-minute alternate to the 1-minute push-up test</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">KB</td><td>Kettlebell</td><td class="src">General fitness</td></tr>
+          <tr><td class="term">LE</td><td>Lower Extremity — exercise focus tag</td><td class="src">Playbook 2.0</td></tr>
+          <tr><td class="term">LIMFAC</td><td>Limiting Factor — shorthand used on AF Form 469 for a specific physical restriction</td><td class="src">AF usage</td></tr>
+          <tr><td class="term">MB</td><td>Medicine Ball / Med Ball</td><td class="src">General fitness</td></tr>
+          <tr><td class="term">MFL</td><td>Master Fitness Leader — oversees UFPM/PFL training and adaptive fitness programming at the installation level</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">MHR</td><td>Max Heart Rate — used for cardio intensity zones</td><td class="src">General fitness</td></tr>
+          <tr><td class="term">MODALITY</td><td>Exercise Modality Exemption — excused from one specific test exercise, cleared for a named alternate within the same component; no PFRA Hold</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">OB</td><td>Obstetrician (OB/GYN) — referenced for pregnancy-profile programming guidance</td><td class="src">General medical</td></tr>
+          <tr><td class="term">PDF</td><td>Portable Document Format — used for the printed/exported directive</td><td class="src">—</td></tr>
+          <tr><td class="term">PFA</td><td>Physical Fitness Assessment — older/informal name still used colloquially; the current official term is PFRA</td><td class="src">Legacy usage</td></tr>
+          <tr><td class="term">PFL</td><td>Peer Fitness Leader — this tool's primary intended user</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">PFRA</td><td>Physical Fitness Readiness Assessment — the official fitness test (replaces the older informal term "PFA")</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">PFRP</td><td>Physical Fitness Readiness Program — the overall AF fitness program this manual governs</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">PII</td><td>Personally Identifiable Information — this tool is designed to avoid collecting or storing it</td><td class="src">—</td></tr>
+          <tr><td class="term">RDL</td><td>Romanian Deadlift</td><td class="src">General fitness</td></tr>
+          <tr><td class="term">RPE</td><td>Rate of Perceived Exertion — 1-10 effort scale used for load recommendations instead of fixed weights</td><td class="src">General fitness</td></tr>
+          <tr><td class="term">RX</td><td>"Prescription" — fitness-industry shorthand for a sets/reps/load recommendation; also this tool's internal name for its prescription lookup table</td><td class="src">This tool</td></tr>
+          <tr><td class="term">TESTED</td><td>Component is not exempt — member is assessed normally</td><td class="src">This tool</td></tr>
+          <tr><td class="term">UE</td><td>Upper Extremity — exercise focus tag</td><td class="src">Playbook 2.0</td></tr>
+          <tr><td class="term">UFAC</td><td>Unit Fitness Assessment Cell — the unit-level counterpart to the installation FAC</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">UFPM</td><td>Unit Fitness Program Manager — administers the program at the unit level</td><td class="src">AFMAN36-2905</td></tr>
+          <tr><td class="term">WBGT</td><td>Wet Bulb Globe Temperature — the heat-category measurement referenced for exercise safety; specific thresholds are not verified in this tool (see Administrative tab)</td><td class="src">—</td></tr>
+          <tr><td class="term">WHtR</td><td>Waist-to-Height Ratio — the body composition measurement method (replaced BMI)</td><td class="src">AFMAN36-2905</td></tr>
+        </tbody>
+      </table>
+
+      <div class="footer-note">
+        This glossary reflects terms as used in this tool as of the "content last verified" date shown on generated directives. If AFMAN36-2905 or the Playbook revise their terminology, this list should be reviewed alongside the rest of the tool.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="view-admin" style="display:none;">
+  <div class="glossary-wrap" id="admin-content"></div>
+</div>
+
+<div id="view-runbuilder" style="display:none;">
+  <div class="layout">
+    <div class="intake">
+      <h2>Run Builder</h2>
+      <div class="sub">Goal-based cardio progression — bridges a current 2.0-mile run or 20m HAMR result to a target, using the same verified pace-scaling engine as the Directive Builder's sprint file.</div>
+
+      <div class="field">
+        <label for="rb_test">Test</label>
+        <select id="rb_test">
+          <option value="run">2.0-Mile Run</option>
+          <option value="hamr">20m HAMR</option>
+        </select>
+      </div>
+
+      <div class="row2" id="rb_run_fields">
+        <div class="field">
+          <label for="rb_current_time">Current 2.0-Mile Time (mm:ss)</label>
+          <input type="text" id="rb_current_time" placeholder="e.g. 17:30" pattern="[0-9]{1,2}:[0-9]{2}">
+        </div>
+        <div class="field">
+          <label for="rb_goal_time">Goal 2.0-Mile Time (mm:ss)</label>
+          <input type="text" id="rb_goal_time" placeholder="e.g. 14:30" pattern="[0-9]{1,2}:[0-9]{2}">
+        </div>
+      </div>
+
+      <div class="row2" id="rb_hamr_fields" style="display:none;">
+        <div class="field">
+          <label for="rb_current_shuttles">Current HAMR Shuttles</label>
+          <input type="number" id="rb_current_shuttles" min="20" max="100" placeholder="e.g. 55">
+        </div>
+        <div class="field">
+          <label for="rb_goal_shuttles">Goal HAMR Shuttles</label>
+          <input type="number" id="rb_goal_shuttles" min="20" max="100" placeholder="e.g. 70">
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="rb_weeks">Weeks to Goal</label>
+          <select id="rb_weeks">
+            <option value="4">4 weeks</option>
+            <option value="6">6 weeks</option>
+            <option value="8" selected>8 weeks</option>
+            <option value="12">12 weeks</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rb_ability">Ability Level (PFRA Score Band)</label>
+          <select id="rb_ability">
+            <option value="1">Level 1 — PFRA score &lt;75</option>
+            <option value="2" selected>Level 2 — PFRA score 75–90</option>
+            <option value="3">Level 3 — PFRA score 90+</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="genbtn" onclick="buildRunPlan()">Build Run Plan</button>
+
+      <div class="disclaimer">
+        HAMR progression is this tool's own general HIIT-interval construction (increasing shuttle-repeat volume toward the goal) — it is not sourced from an official HAMR-specific ladder program the way the 2.0-mile run's sprint-file progression is. Treat it as a reasonable starting structure, not a verified formula.
+      </div>
+    </div>
+    <div class="doc-wrap" id="runbuilder-docwrap">
+      <div class="empty-state">
+        <div class="mark">⌁</div>
+        <h3>No run plan generated</h3>
+        <p>Enter a current result and a goal, then build a plan that progressively bridges the gap.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(tab){
+  document.getElementById('view-builder').style.display = tab==='builder' ? '' : 'none';
+  document.getElementById('view-glossary').style.display = tab==='glossary' ? '' : 'none';
+  document.getElementById('view-admin').style.display = tab==='admin' ? '' : 'none';
+  document.getElementById('view-runbuilder').style.display = tab==='runbuilder' ? '' : 'none';
+  document.getElementById('tab-builder').classList.toggle('active', tab==='builder');
+  document.getElementById('tab-glossary').classList.toggle('active', tab==='glossary');
+  document.getElementById('tab-admin').classList.toggle('active', tab==='admin');
+  document.getElementById('tab-runbuilder').classList.toggle('active', tab==='runbuilder');
+  if(tab==='admin') renderAdminTab();
+}
+
+// ---- Shared date math (AFMAN36-2905, 24 Mar 2026, para 3.10.9 / 4.3) ----
+// Used by both the single-member directive and the Administrative roster tracker,
+// so the two never disagree on the same calculation.
+function computeReconditioning(expiryRaw, onPfraHold){
+  if(!onPfraHold) return { text:"", dueDate:null };
+  if(!expiryRaw) return { text:"Enter the AF Form 469 expiration date to calculate the earliest next-PFRA-due month (para 3.10.9).", dueDate:null };
+  const exp = new Date(expiryRaw + "T00:00:00");
+  const recond = new Date(exp);
+  recond.setDate(recond.getDate()+1);
+  recond.setMonth(recond.getMonth()+1);
+  return {
+    text: `Next PFRA due month: ${recond.toLocaleDateString('en-US',{year:'numeric',month:'long'})} (one calendar month after AF Form 469 expiration, per para 3.10.9)`,
+    dueDate: recond
+  };
+}
+
+// Para 4.3: UFPM identifies members on PFRA Hold for 1 year or more for AMRO Board referral.
+// Members with only a Modality Exemption are never placed on Hold, so they don't qualify
+// (per 4.3's own note). Pregnancy is explicitly excluded from AMRO review even though it
+// is a Hold status (para 2.26.11: "Note: Excludes pregnancy").
+function computeAmroFlag(holdStartRaw, onHold, isPregnant){
+  if(!holdStartRaw) return { days:null, flagged:false, exempt:false };
+  const start = new Date(holdStartRaw + "T00:00:00");
+  const days = Math.floor((new Date() - start) / 86400000);
+  if(!onHold) return { days: days, flagged:false, exempt:true, reason:"not on PFRA Hold (modality exemption)" };
+  if(isPregnant) return { days: days, flagged:false, exempt:true, reason:"pregnancy is excluded from AMRO review" };
+  return { days: days, flagged: days >= 365, exempt:false };
+}
+
+// Builds a plain-language action checklist per member, citing the specific
+// AFMAN36-2905 paragraph behind each item.
+function buildChecklist(m){
+  const items = [];
+  if(m.preg){
+    items.push({t:"Confirm pregnancy status documented — composite exemption, member prohibited from PFRA", c:"para 4.1.4"});
+    items.push({t:"Do not schedule for testing while pregnant", c:"para 4.1.4"});
+    items.push({t:"Encourage continued physical activity per OB/profile guidance", c:"para 4.1.4"});
+    items.push({t:"Post-pregnancy PFRA due 13th month after delivery (pregnancy ≥20 weeks) — confirm delivery date when known", c:"para 4.1.4"});
+    return items;
+  }
+  const anyComponent = m.cardioType==='component' || m.strengthType==='component' || m.coreType==='component' || m.standing;
+  const anyModality = m.cardioType==='modality' || m.strengthType==='modality' || m.coreType==='modality';
+  if(anyComponent){
+    items.push({t:"Confirm AF Form 469 lists the component exemption(s) and expiration date", c:"para 4.1.8.1"});
+    items.push({t:"Place member on PFRA Hold — not authorized for official testing", c:"para 3.10.6 / 4.1.2"});
+    items.push({t:"Enroll member in unit-led Adaptive Fitness Program for duration of profile", c:"para 4.1.2"});
+    items.push({t:"Confirm WHtR still required unless also exempt on AF Form 469", c:"para 4.1.1"});
+    items.push({t:"Set next PFRA due date to the month after the Reconditioning Period ends", c:"para 3.10.9"});
+  }
+  if(anyModality){
+    items.push({t:"Confirm AF Form 469 specifies the modality exemption and the cleared alternate exercise", c:"para 4.1.3"});
+    items.push({t:"No PFRA Hold required — member stays on the normal assessment cycle", c:"para 3.10.7"});
+    items.push({t:"Ensure member is assessed on the alternate exercise/modality at next PFRA", c:"para 3.10.7"});
+  }
+  const amro = computeAmroFlag(m.holdStartRaw, anyComponent, false);
+  if(amro.flagged){
+    items.push({t:`On PFRA Hold ${amro.days} days (≥1 year) — notify commander for AMRO Board referral`, c:"para 4.2 / 4.3"});
+  }
+  if(m.pfraFail){
+    items.push({t:"Enroll member in Fitness Reconditioning Program (FRP) following unsatisfactory PFRA", c:"AF usage"});
+    items.push({t:"Schedule accelerated reassessment per unit FRP timeline — this is independent of PFRA Hold", c:"AF usage"});
+  }
+  const mWaist = parseFloat(m.waist);
+  const mHeight = clamp(parseInt(m.height)||68, 48, 84);
+  if(!m.preg && !isNaN(mWaist) && mWaist > 0 && (mWaist / mHeight) >= 0.55){
+    items.push({t:"WHtR ≥ 0.55 — schedule dietitian/nutritionist appointment and log their programming", c:"local tracking"});
+  }
+  if(items.length===0){
+    items.push({t:"No exemption on file — standard assessment cycle applies (6 months Ready, 12 months ARC)", c:"para 3.10.1 / 3.10.2"});
+  }
+  return items;
+}
+
+function clamp(n, min, max){ return Math.min(Math.max(n, min), max); }
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ---- Sprint File pace-scaling engine (global — shared by Directive Builder and Run Builder) ----
+// Scaling method is deliberately transparent rather than a guessed internal
+// spreadsheet formula: every reference time is scaled linearly by (member's
+// time / the sheet's own reference time), the same method for every workout.
+function parseMinSec(str){
+  if(!str) return null;
+  const m = String(str).trim().match(/^(\d{1,2}):([0-5]\d)$/);
+  if(!m) return null;
+  return parseInt(m[1])*60 + parseInt(m[2]);
+}
+function formatMinSec(totalSec){
+  if(totalSec==null || isNaN(totalSec) || totalSec<=0) return "n/a";
+  const m = Math.floor(totalSec/60), s = Math.round(totalSec%60);
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+// The sheet's own reference point is 12:00 for 2400m (labeled "1.5mi," though
+// 1.5mi is actually 2414m — the sheet uses the round metric distance). The
+// reference is converted once, here, into 2.0-mile terms via straight
+// proportional pace scaling, so a PFL enters the actual PFRA test distance.
+const SPRINT_REF_2MILE = 720 * ((2*1609.344)/2400); // ≈ 965.6s (16:05.6)
+const SPRINT_REF_1MILE = 420; // 7:00 reassessment reference baseline (1600m / 1mi) — already a clean, unconverted distance
+const SPRINT_WORKOUTS = [
+  [{name:"2x4x400m", work:109, rest:54, setRest:180}],
+  [{name:"1x3x1200m", work:352, rest:176, setRest:null}],
+  [{name:"1x3x600m", work:162, rest:162, setRest:180},
+   {name:"1x3x200m", work:50, rest:50, setRest:180},
+   {name:"2x3x200m", work:47, rest:71, setRest:180}],
+  [{name:"1x3x800m", work:217, rest:217, setRest:240},
+   {name:"1x4x400m", work:102, rest:102, setRest:null}],
+  [{name:"1200m Aus Pursuit", work:391, rest:null, setRest:195},
+   {name:"1x3x600m", work:154, rest:154, setRest:240},
+   {name:"1x4x300m", work:72, rest:72, setRest:120},
+   {name:"1x2x100m", work:21, rest:42, setRest:null}],
+  [{name:"4x5x200m (Newtons — rest decreases each round: 45s/35s/25s/15s)", work:50, rest:45, setRest:120}],
+  [{name:"1x10x400m (Knockouts)", work:165, rest:90, setRest:null}],
+  [{name:"2x4x400m (repeat Workout 1 — compare for improvement)", work:105, rest:53, setRest:180}]
+];
+
+function buildDirective(params){
+  const instanceId = params.instanceId || 'main';
+  const gender = params.gender;
+  const age = clamp(params.age||28, 17, 65);
+  const height = clamp(params.height||68, 48, 84);
+  const weight = clamp(params.weight||170, 80, 400);
+  const timeline = params.timeline||8;
+  const objective = params.objective;
+  const ability = params.ability||2;
+  const notes = escapeHtml(params.notesRaw||"");
+  const expiryRaw = params.expiryRaw||"";
+  const cardioType = params.cardioType||"none";
+  const strengthType = params.strengthType||"none";
+  const coreType = params.coreType||"none";
+  const pfraFail = !!params.pfraFail;
+  const waistRaw = params.waist;
+  const whtrDateRaw = params.whtrDate;
+  const dietitianNotes = escapeHtml((params.dietitianNotes||"").trim());
+  const sprintBaselineSec = parseMinSec(params.sprint2mile);
+  const sprintReassessSec = parseMinSec(params.sprintReassess);
+  const pregStage = params.pregStage||"t1";
+  const equip = params.equip||{};
+
+  const lowerType = params.lowerType||"none";
+  const R = {
+    run: cardioType==="component",
+    upper: strengthType==="component",
+    core: coreType==="component",
+    lower: lowerType!=="none",
+    lowerFull: lowerType==="full",
+    preg: !!params.preg,
+    standing: !!params.standing
+  };
+  const cardioModality = cardioType==="modality";
+  const strengthModality = strengthType==="modality";
+  const coreModality = coreType==="modality";
+
+  const objLabel = {
+    general:"General Conditioning / Maintenance",
+    retest:"Preparation for Reassessment",
+    rtd:"Return-to-Duty Progression",
+    fip:"Fitness Reconditioning Program (FRP)"
+  }[objective];
+
+  // ---- PFRA Hold / Reconditioning Period (AFMAN36-2905, 24 Mar 2026, para 3.10.6 / 3.10.9 / 4.1.2) ----
+  // Component/composite medical exemptions place the member on PFRA Hold, not authorized to test.
+  // Exercise Modality Exemptions (para 3.10.7) do NOT trigger PFRA Hold — member stays Ready and
+  // tests the alternate exercise within the same component on the normal cycle.
+  const onPfraHold = R.run || R.upper || R.core || R.standing || R.preg;
+  const recondInfo = computeReconditioning(expiryRaw, onPfraHold);
+  const reconditioningText = recondInfo.text;
+
+  // ---- Objective/exemption consistency check ----
+  // "Preparing for reassessment" implies an upcoming official PFRA, which a
+  // member on PFRA Hold isn't authorized to take. Flag the mismatch rather
+  // than silently generating a directive built around a contradiction.
+  let objectiveWarning = "";
+  if(objective==="retest" && onPfraHold){
+    objectiveWarning = `This member is on PFRA Hold and not authorized to test — "Preparing for Reassessment" doesn't apply until the hold lifts. Consider "General Conditioning / Maintenance" or "Return-to-Duty Progression" instead, or leave this set until the restriction clears.`;
+  }
+
+  // ---- Gender/pregnancy consistency check ----
+  // Deliberately flags rather than silently overriding the entered Gender —
+  // this is a real intake field for a real member, not randomized demo data,
+  // so the tool shouldn't quietly change what a PFL actually typed in.
+  let genderWarning = "";
+  if(R.preg && gender==="male"){
+    genderWarning = `Gender is set to Male but the Pregnancy restriction is checked. Pregnancy programming (all four components exempt) is still applied correctly below regardless of this field, but double-check the Gender selection is correct for this member.`;
+  }
+
+  // ---- PFRA Failure / FRP enrollment ----
+  // Independent of any medical exemption — a member can fail a PFRA for reasons
+  // that have nothing to do with a documented restriction. This does NOT set
+  // PFRA Hold (that's specifically for medical component/composite exemptions);
+  // FRP is a distinct remedial track that still tests, just on an accelerated
+  // reassessment cycle with structured programming.
+  let frpWarning = "";
+  if(pfraFail && objective!=="fip"){
+    frpWarning = `This member is enrolled in FRP following a PFRA failure, but Objective isn't set to "Fitness Reconditioning Program (FRP)." Consider updating it to match.`;
+  }
+
+  // ---- WHtR / waist tracking ----
+  // Skipped entirely for pregnancy — body composition is deferred along with
+  // the rest of the composite exemption (para 4.1.4), so tracking it here
+  // would be both moot and potentially unwelcome.
+  const waist = parseFloat(waistRaw);
+  const hasWaist = !isNaN(waist) && waist > 0;
+  const whtr = hasWaist ? (waist / height) : null;
+  let whtrDueText = "";
+  let whtrDaysSince = null;
+  if(!R.preg){
+    if(!hasWaist || !whtrDateRaw){
+      whtrDueText = "WHtR check needed — enter a waist measurement and check date to start monthly tracking.";
+    } else {
+      const lastCheck = new Date(whtrDateRaw + "T00:00:00");
+      whtrDaysSince = Math.floor((new Date() - lastCheck) / 86400000);
+      if(whtrDaysSince >= 30){
+        whtrDueText = `WHtR check overdue by ${whtrDaysSince - 30} day(s) — last checked ${whtrDaysSince} days ago. Please remeasure.`;
+      }
+    }
+  }
+  const whtrDietaryTriggered = !R.preg && whtr !== null && whtr >= 0.55;
+
+  // ---- Component matrix (AFMAN36-2905, 24 Mar 2026, para 3.1.2 / 3.7 / Table 3.3 / Table 4.1) ----
+  function componentStatus(type, forcedExempt){
+    if(forcedExempt) return "exempt";
+    if(type==="component") return "exempt";
+    if(type==="modality") return "modality";
+    return "tested";
+  }
+  const cardioStatus = componentStatus(cardioType, R.preg);
+  const strengthStatus = componentStatus(strengthType, R.preg);
+  const coreStatus = componentStatus(coreType, R.standing || R.preg);
+  const bodyCompExempt = R.preg; // WHtR is required for all component/composite medical exemptions except pregnancy (para 4.1.1, 4.1.4)
+
+  const STATUS_LABEL = {exempt:"EXEMPT", modality:"MODALITY", tested:"TESTED"};
+
+  const matrixRows = [
+    {
+      name:"Cardiorespiratory (50 pts)",
+      status: cardioStatus,
+      note: R.preg ? "Pregnancy — prohibited from PFRA (composite exemption, para 4.1.4)" :
+            cardioType==="component" ? "Component-exempt per AF Form 469 — PFRA Hold applies" :
+            cardioType==="modality" ? "Exercise Modality Exemption — excused from 2.0-mi run, cleared for 20m HAMR. Ready status maintained, no PFRA Hold (para 3.10.7)" :
+            "Tested — 2.0-mi run or 20m HAMR; 2km walk only if authorized on AF Form 469"
+    },
+    {
+      name:"Body Composition (20 pts, no minimum)",
+      status: bodyCompExempt ? "exempt" : "tested",
+      note: R.preg ? "Deferred with cardio per pregnancy composite exemption" : "WHtR required for all component/composite medical exemptions — verify current AF Form 469 (para 4.1.1)"
+    },
+    {
+      name:"Muscular Strength (15 pts)",
+      status: strengthStatus,
+      note: R.preg ? "Pregnancy — prohibited from PFRA (composite exemption, para 4.1.4)" :
+            strengthType==="component" ? "Component-exempt per AF Form 469 — PFRA Hold applies" :
+            strengthType==="modality" ? "Exercise Modality Exemption — excused from push-up, cleared for 2-min HRPU. Ready status maintained, no PFRA Hold (para 3.10.7)" :
+            "Tested — 1-min push-up or 2-min HRPU"
+    },
+    {
+      name:"Core Endurance (15 pts)",
+      status: coreStatus,
+      note: R.preg ? "Pregnancy — prohibited from PFRA (composite exemption, para 4.1.4)" :
+            R.standing && coreType!=="component" ? "No prolonged static hold — excludes timed forearm plank; sit-up/CLRC options remain per core status" :
+            coreType==="component" ? "Component-exempt per AF Form 469 — PFRA Hold applies" :
+            coreType==="modality" ? "Exercise Modality Exemption — excused from sit-up, cleared for CLRC or timed plank. Ready status maintained, no PFRA Hold (para 3.10.7)" :
+            "Tested — 1-min sit-up, 2-min CLRC, or timed forearm plank"
+    }
+  ];
+
+  // ---- Exercise prescription database ----
+  // Each kind maps to [phase0, phase1, phase2] -> {sr, load}
+  const RX = {
+    compound_lower:[{sr:"3x10",load:"Bodyweight or light DB/KB (RPE 6)"},{sr:"3x10",load:"Moderate DB/KB (RPE 7)"},{sr:"4x8",load:"Moderate-heavy DB/KB (RPE 7-8)"}],
+    compound_upper_press:[{sr:"3x8-10",load:"Bodyweight or light DB (RPE 6)"},{sr:"3x8-10",load:"Moderate DB (RPE 7)"},{sr:"4x6-8",load:"Moderate-heavy DB (RPE 7-8)"}],
+    pull:[{sr:"2x12",load:"Light band or light DB"},{sr:"3x12",load:"Light-moderate band/DB"},{sr:"3x10",load:"Moderate band/DB"}],
+    bodyweight_upper:[{sr:"3x max comfortable (aim 8-12)",load:"Bodyweight"},{sr:"3x10-15",load:"Bodyweight"},{sr:"4x15-20",load:"Bodyweight (add tempo/deficit if easy)"}],
+    bodyweight_lower:[{sr:"2x10 per leg",load:"Bodyweight"},{sr:"3x10 per leg",load:"Add light DB"},{sr:"3x12 per leg",load:"Moderate DB"}],
+    glute_bridge:[{sr:"2x12",load:"Bodyweight"},{sr:"3x15",load:"Bodyweight or light band"},{sr:"3x15-20",load:"Add light band/DB"}],
+    scap:[{sr:"2x10 slow reps",load:"Bodyweight / no load"},{sr:"2x12",load:"Light band"},{sr:"3x12",load:"Light band"}],
+    dip:[{sr:"2x8-10",load:"Bodyweight, bench-assisted"},{sr:"3x10",load:"Bodyweight"},{sr:"3x12",load:"Bodyweight (feet elevated)"}],
+    isometric_core:[{sr:"2x20-30s",load:"Bodyweight"},{sr:"3x30s",load:"Bodyweight"},{sr:"3x45s",load:"Bodyweight"}],
+    dynamic_core:[{sr:"2x12-15",load:"Bodyweight"},{sr:"3x15",load:"Bodyweight"},{sr:"3x20",load:"Bodyweight"}],
+    leg_raise:[{sr:"2x10",load:"Bodyweight"},{sr:"3x12",load:"Bodyweight"},{sr:"3x15",load:"Bodyweight"}],
+    anti_rotation_core:[{sr:"2x10 per side",load:"Light band or bodyweight"},{sr:"3x10 per side",load:"Light band"},{sr:"3x12 per side",load:"Light-moderate band"}],
+    breathing_core:[{sr:"2x8-10 slow breaths",load:"Bodyweight (bracing only)"},{sr:"3x10",load:"Bodyweight (bracing only)"},{sr:"3x10-12",load:"Bodyweight (bracing only)"}],
+    seated_march:[{sr:"2x10 per side",load:"Bodyweight"},{sr:"2x12 per side",load:"Bodyweight"},{sr:"3x12 per side",load:"Bodyweight, add ankle weight if cleared"}],
+    cardio_interval_run:[{sr:"4x400m",load:"Moderate pace, 90s rest"},{sr:"5x400m",load:"Moderate-hard pace, 90s rest"},{sr:"6x400m",load:"Hard pace, 60s rest"}],
+    cardio_steady_run:[{sr:"20 min continuous",load:"Conversational pace"},{sr:"25 min continuous",load:"Moderate pace"},{sr:"30 min continuous",load:"Moderate-brisk pace"}],
+    hill_sprint:[{sr:"4x20s uphill",load:"Hard effort, walk-down recovery"},{sr:"6x20s uphill",load:"Hard effort, walk-down recovery"},{sr:"8x20s uphill",load:"Max effort, walk-down recovery"}],
+    jump_rope:[{sr:"3x1 min",load:"Moderate pace"},{sr:"4x1 min",load:"Moderate-fast pace"},{sr:"5x1 min",load:"Fast pace"}],
+    cardio_interval_bike:[{sr:"6x1min on/2min off",load:"Hard effort / easy spin"},{sr:"8x1min on/90s off",load:"Hard effort / easy spin"},{sr:"10x1min on/60s off",load:"Hard effort / easy spin"}],
+    cardio_steady_lowimpact:[{sr:"20 min continuous",load:"Easy-moderate resistance"},{sr:"25 min continuous",load:"Moderate resistance"},{sr:"30 min continuous",load:"Moderate resistance, add incline"}],
+    row_interval:[{sr:"5x250m",load:"Moderate pace, 90s rest"},{sr:"6x250m",load:"Moderate-hard pace, 75s rest"},{sr:"8x250m",load:"Hard pace, 60s rest"}],
+    pool:[{sr:"15-20 min continuous",load:"Easy effort"},{sr:"20-25 min continuous",load:"Moderate effort"},{sr:"25-30 min continuous",load:"Moderate effort"}],
+    arm_bike:[{sr:"10 min",load:"Easy effort"},{sr:"12-15 min",load:"Moderate effort"},{sr:"15-18 min",load:"Moderate effort"}],
+    cardio_steady_walk:[{sr:"15-20 min",load:"Comfortable effort"},{sr:"20-25 min",load:"Comfortable effort"},{sr:"20-30 min",load:"Comfortable effort — per OB clearance"}],
+    bike_easy:[{sr:"15-20 min",load:"Comfortable effort"},{sr:"20 min",load:"Comfortable effort"},{sr:"20-25 min",load:"Comfortable effort, per OB clearance"}],
+    mobility_dynamic:[{sr:"1 round, 5-8 reps/move",load:"Bodyweight"},{sr:"1 round, 8-10 reps/move",load:"Bodyweight"},{sr:"2 rounds, 8-10 reps/move",load:"Bodyweight"}],
+    mobility_static:[{sr:"2x30s per side",load:"Bodyweight"},{sr:"2x30-45s per side",load:"Bodyweight"},{sr:"3x30-45s per side",load:"Bodyweight"}],
+    mobility_joint:[{sr:"2x10 slow reps",load:"Bodyweight"},{sr:"2x12 slow reps",load:"Bodyweight"},{sr:"3x12 slow reps",load:"Bodyweight"}],
+    foam_roll:[{sr:"2 min per area",load:"Roller pressure, tolerable"},{sr:"2-3 min per area",load:"Roller pressure, tolerable"},{sr:"3 min per area",load:"Roller pressure, tolerable"}],
+    lat_pulldown:[{sr:"3x10",load:"Light-moderate machine weight"},{sr:"3x10",load:"Moderate machine weight"},{sr:"3x8",load:"Moderate-heavy machine weight"}],
+    stability_ball_curl:[{sr:"2x10",load:"Bodyweight"},{sr:"3x12",load:"Bodyweight"},{sr:"3x15",load:"Bodyweight"}],
+    mini_band_walk:[{sr:"2x10 steps ea. direction",load:"Light band"},{sr:"2x15 steps ea. direction",load:"Light-moderate band"},{sr:"3x15 steps ea. direction",load:"Moderate band"}],
+    hollow_body:[{sr:"2x15-20s hold",load:"Bodyweight"},{sr:"3x20-25s hold",load:"Bodyweight"},{sr:"3x30s hold",load:"Bodyweight"}],
+    bear_plank_taps:[{sr:"2x10 total",load:"Bodyweight"},{sr:"3x12 total",load:"Bodyweight"},{sr:"3x16 total",load:"Bodyweight"}],
+    alt_vup:[{sr:"2x10 total",load:"Bodyweight"},{sr:"3x12 total",load:"Bodyweight"},{sr:"3x16 total",load:"Bodyweight"}],
+    frog_jump:[{sr:"2x8",load:"Bodyweight, land soft"},{sr:"3x10",load:"Bodyweight, land soft"},{sr:"3x12",load:"Bodyweight, land soft"}],
+    split_squat:[{sr:"2x10 ea. leg",load:"Bodyweight"},{sr:"3x12 ea. leg",load:"Add light DB"},{sr:"3x15 ea. leg",load:"Moderate DB"}],
+    step_up:[{sr:"2x8 ea. leg",load:"Bodyweight"},{sr:"3x10 ea. leg",load:"Light DB"},{sr:"3x12 ea. leg",load:"Moderate DB"}],
+    suitcase_carry:[{sr:"2x20yd ea. side",load:"Light-moderate DB/KB"},{sr:"3x20yd ea. side",load:"Moderate DB/KB"},{sr:"3x30yd ea. side",load:"Moderate-heavy DB/KB"}],
+    farmers_carry:[{sr:"2x20yd",load:"Light-moderate DB/KB, ea. hand"},{sr:"3x20yd",load:"Moderate DB/KB, ea. hand"},{sr:"3x30yd",load:"Moderate-heavy DB/KB, ea. hand"}],
+    thruster:[{sr:"3x8",load:"Light DB, RPE 6"},{sr:"3x10",load:"Moderate DB, RPE 7"},{sr:"4x10",load:"Moderate DB, RPE 7-8"}],
+    medball_clean_press:[{sr:"3x6",load:"Light MB, controlled"},{sr:"3x8",load:"Light-moderate MB"},{sr:"4x8",load:"Moderate MB"}],
+    medball_throw:[{sr:"2x8 ea. side",load:"Light MB"},{sr:"3x10 ea. side",load:"Light-moderate MB"},{sr:"3x12 ea. side",load:"Moderate MB"}],
+    run_in_place:[{sr:"3x30s",load:"Moderate pace"},{sr:"4x30s",load:"Moderate-fast pace"},{sr:"4x45s",load:"Fast pace"}],
+    side_hop:[{sr:"2x10 ea. side",load:"Bodyweight"},{sr:"3x12 ea. side",load:"Bodyweight"},{sr:"3x15 ea. side",load:"Bodyweight"}],
+    shuttle_run:[{sr:"4x 20yd shuttles",load:"Moderate pace, 60s rest"},{sr:"6x 20yd shuttles",load:"Moderate-hard pace, 45s rest"},{sr:"8x 20yd shuttles",load:"Hard pace, 45s rest"}],
+    suicide_run:[{sr:"3 rounds",load:"Moderate pace, full recovery"},{sr:"4 rounds",load:"Moderate-hard pace, 90s recovery"},{sr:"5 rounds",load:"Hard pace, 60s recovery"}],
+    stair_sprint:[{sr:"4x1 flight",load:"Moderate pace, walk-down recovery"},{sr:"6x1 flight",load:"Moderate-hard pace, walk-down recovery"},{sr:"8x1 flight",load:"Hard pace, walk-down recovery"}],
+    fartlek:[{sr:"15 min continuous",load:"Varied pace by feel"},{sr:"20 min continuous",load:"Varied pace by feel"},{sr:"25 min continuous",load:"Varied pace by feel"}],
+    lsd_run:[{sr:"25 min continuous",load:"55-75% MHR, conversational"},{sr:"35 min continuous",load:"55-75% MHR, conversational"},{sr:"45 min continuous",load:"55-75% MHR, conversational"}],
+    sprint_starts:[{sr:"4x15yd",load:"Max effort, full recovery"},{sr:"6x15yd",load:"Max effort, full recovery"},{sr:"8x15yd",load:"Max effort, full recovery"}],
+    skierg_interval:[{sr:"6x250m",load:"Moderate pace, 90s rest"},{sr:"8x250m",load:"Moderate-hard pace, 75s rest"},{sr:"10x250m",load:"Hard pace, 60s rest"}],
+    assault_bike_interval:[{sr:"6x20 cal",load:"Hard effort / easy spin"},{sr:"8x20 cal",load:"Hard effort / easy spin"},{sr:"10x20 cal",load:"Hard effort / easy spin"}],
+    echo_bike_interval:[{sr:"6x15 cal",load:"Hard effort / easy spin"},{sr:"8x15 cal",load:"Hard effort / easy spin"},{sr:"10x15 cal",load:"Hard effort / easy spin"}],
+    stair_climber_steady:[{sr:"15 min continuous",load:"Easy-moderate pace/level"},{sr:"20 min continuous",load:"Moderate pace/level"},{sr:"25 min continuous",load:"Moderate pace/level, add incline"}],
+    battle_ropes:[{sr:"4x20s",load:"Moderate effort"},{sr:"5x20s",load:"Moderate-hard effort"},{sr:"6x30s",load:"Hard effort"}],
+    barbell_compound:[{sr:"3x8",load:"Light-moderate barbell, RPE 6-7"},{sr:"4x6",load:"Moderate barbell, RPE 7-8"},{sr:"5x5",load:"Moderate-heavy barbell, RPE 8"}],
+    hinge_pattern:[{sr:"3x8",load:"Light-moderate barbell/DB, RPE 6-7"},{sr:"4x6",load:"Moderate barbell/DB, RPE 7-8"},{sr:"5x5",load:"Moderate-heavy barbell/DB, RPE 8"}],
+    kb_swing:[{sr:"3x12",load:"Light-moderate KB, RPE 6-7"},{sr:"3x15",load:"Moderate KB, RPE 7"},{sr:"4x15",load:"Moderate-heavy KB, RPE 7-8"}],
+    pullup:[{sr:"3x3-5 (band-assist as needed)",load:"Bodyweight"},{sr:"3x5-8",load:"Bodyweight, light assist if needed"},{sr:"4x6-10",load:"Bodyweight"}],
+    inverted_row:[{sr:"3x8-10",load:"Bodyweight, feet on ground"},{sr:"3x10-12",load:"Bodyweight"},{sr:"4x12-15",load:"Bodyweight, feet elevated"}],
+    isolation_light:[{sr:"2x12",load:"Light DB"},{sr:"3x12",load:"Light-moderate DB"},{sr:"3x15",load:"Moderate DB"}],
+    hip_thrust:[{sr:"3x10",load:"Bodyweight or light barbell/band"},{sr:"3x12",load:"Light-moderate barbell/band"},{sr:"4x12",load:"Moderate barbell/band"}],
+    sled_work:[{sr:"3x20yd",load:"Light-moderate sled load"},{sr:"3x30yd",load:"Moderate sled load"},{sr:"4x30yd",load:"Moderate-heavy sled load"}],
+    sandbag_clean:[{sr:"3x8",load:"Light-moderate sandbag"},{sr:"3x10",load:"Moderate sandbag"},{sr:"4x10",load:"Moderate-heavy sandbag"}],
+    tire_flip:[{sr:"3x6",load:"Light-moderate tire"},{sr:"3x8",load:"Moderate tire"},{sr:"4x8",load:"Moderate-heavy tire"}],
+    wall_ball:[{sr:"3x10",load:"Light MB"},{sr:"3x12",load:"Light-moderate MB"},{sr:"4x15",load:"Moderate MB"}],
+    calf_raise_loaded:[{sr:"3x12",load:"Bodyweight"},{sr:"3x15",load:"Add light DB"},{sr:"4x15",load:"Moderate DB"}],
+    leg_machine:[{sr:"3x10",load:"Light-moderate machine weight"},{sr:"3x10",load:"Moderate machine weight"},{sr:"4x8",load:"Moderate-heavy machine weight"}],
+    ab_wheel:[{sr:"2x6-8",load:"Bodyweight, knees on ground"},{sr:"3x8-10",load:"Bodyweight"},{sr:"3x10-12",load:"Bodyweight, full extension"}],
+    mountain_climbers:[{sr:"3x20s",load:"Moderate pace"},{sr:"3x30s",load:"Moderate-fast pace"},{sr:"4x30s",load:"Fast pace"}],
+    russian_twist:[{sr:"2x16 total",load:"Bodyweight or light MB"},{sr:"3x20 total",load:"Light MB"},{sr:"3x24 total",load:"Light-moderate MB"}],
+    woodchopper:[{sr:"2x10 ea. side",load:"Light band/cable"},{sr:"3x10 ea. side",load:"Light-moderate band/cable"},{sr:"3x12 ea. side",load:"Moderate band/cable"}],
+    cable_crunch:[{sr:"3x12",load:"Light-moderate cable weight"},{sr:"3x15",load:"Moderate cable weight"},{sr:"3x20",load:"Moderate cable weight"}],
+    toes_to_bar:[{sr:"2x5 (knee raise regression)",load:"Bodyweight"},{sr:"3x6-8",load:"Bodyweight"},{sr:"3x8-10",load:"Bodyweight"}],
+    superman:[{sr:"2x10",load:"Bodyweight"},{sr:"3x12",load:"Bodyweight"},{sr:"3x15",load:"Bodyweight, add top hold"}]
+  };
+  function rx(kind, phaseIdx){
+    // Ability level (1/2/3) shifts within the same phase-progression array,
+    // mirroring the Warfighter's Fitness Playbook 2.0 Level 1/2/3 rep scaling
+    // (Level 1: 8-12 reps, Level 2: 10-15 reps, Level 3: 15-20 reps for bodyweight work).
+    if(!RX[kind]){
+      // A typo'd or missing "kind" on an exercise entry would otherwise crash the
+      // whole page the moment that exercise gets rotated into a displayed pool.
+      // Degrade to a safe generic prescription instead, and warn loudly in the
+      // console so whoever added the entry can find and fix it.
+      console.error('MISSING RX ENTRY for kind: "'+kind+'" — this exercise needs fixing. Falling back to a generic prescription.');
+      return { sr:"3x10", load:"Bodyweight or light load — verify prescription (see console)" };
+    }
+    const offset = ability - 2; // Level 2 = baseline, matches original phase progression
+    const p = Math.min(Math.max(phaseIdx + offset, 0), RX[kind].length-1);
+    return RX[kind][p];
+  }
+
+  // ---- Master exercise library (Warfighter's Fitness Playbook 2.0, Appendix B) ----
+  // Each entry: category (cardio/strength/core/mobility), focus tag per the Playbook's
+  // LE/UE/Core convention, and "avoids" — restriction keys that exclude it from selection.
+  const MASTER_LIBRARY = [
+    // Cardio — standard
+    {name:"400m Interval Repeats", kind:"cardio_interval_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Tempo Run", kind:"cardio_steady_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Hill Sprints", kind:"hill_sprint", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Jump Rope Conditioning", kind:"jump_rope", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Run in Place", kind:"run_in_place", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Side Hops", kind:"side_hop", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Shuttle Runs", kind:"shuttle_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Suicide / Line Drills", kind:"suicide_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Stair Sprints", kind:"stair_sprint", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Fartlek Run", kind:"fartlek", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Long Slow Distance Run", kind:"lsd_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Sprint Starts", kind:"sprint_starts", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"800m Interval Repeats", kind:"cardio_interval_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Mile Repeats", kind:"cardio_steady_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Pyramid Intervals", kind:"cardio_interval_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Ladder Sprints", kind:"shuttle_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"High Knees", kind:"run_in_place", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Butt Kickers", kind:"run_in_place", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Bounding Drills", kind:"side_hop", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"40-Yard Sprints", kind:"sprint_starts", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Treadmill Intervals", kind:"cardio_interval_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Hill Repeats", kind:"hill_sprint", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Tempo Intervals", kind:"cardio_steady_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Negative Split Run", kind:"cardio_steady_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    {name:"Track Fartlek", kind:"fartlek", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
+    // Cardio — low impact / alternate modality
+    {name:"Biking — Intervals", kind:"cardio_interval_bike", focus:"LE, Low Impact", category:"cardio_alt", avoids:["preg"]},
+    {name:"Elliptical — Steady State", kind:"cardio_steady_lowimpact", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:["preg"]},
+    {name:"Rowing — Intervals", kind:"row_interval", focus:"UE/LE/Core, Low Impact", category:"cardio_alt", avoids:["preg","core"]},
+    {name:"Pool Walk / Swim", kind:"pool", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:[]},
+    {name:"Arm Bike Conditioning", kind:"arm_bike", focus:"UE, Low Impact", category:"cardio_alt", avoids:["upper","preg"]},
+    {name:"SkiErg Intervals", kind:"skierg_interval", focus:"UE/Core, Low Impact", category:"cardio_alt", avoids:["upper","preg"]},
+    {name:"Assault Bike Intervals", kind:"assault_bike_interval", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:["preg"]},
+    {name:"Echo Bike Intervals", kind:"echo_bike_interval", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:["preg"]},
+    {name:"Stair Climber — Steady State", kind:"stair_climber_steady", focus:"LE, Low Impact", category:"cardio_alt", avoids:["lower","preg"]},
+    {name:"Battle Ropes Conditioning", kind:"battle_ropes", focus:"UE/Core, Low Impact", category:"cardio_alt", avoids:["upper","preg"]},
+    {name:"Recumbent Bike — Steady State", kind:"cardio_steady_lowimpact", focus:"LE, Low Impact", category:"cardio_alt", avoids:["preg"]},
+    {name:"Spin Bike Intervals", kind:"cardio_interval_bike", focus:"LE, Low Impact", category:"cardio_alt", avoids:["preg"]},
+    {name:"Water Aerobics", kind:"pool", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:[]},
+    {name:"Deep Water Running", kind:"pool", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:[]},
+    {name:"Elliptical Intervals", kind:"cardio_interval_bike", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:["preg"]},
+    {name:"Versaclimber — Steady State", kind:"stair_climber_steady", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:["upper","lower","preg"]},
+    {name:"SkiErg — Steady State", kind:"cardio_steady_lowimpact", focus:"UE/Core, Low Impact", category:"cardio_alt", avoids:["upper","preg"]},
+    {name:"Handbike Conditioning", kind:"arm_bike", focus:"UE, Low Impact", category:"cardio_alt", avoids:["upper","preg"]},
+    {name:"Aqua Jogging", kind:"pool", focus:"UE/LE, Low Impact", category:"cardio_alt", avoids:[]},
+    {name:"Battle Ropes Intervals", kind:"battle_ropes", focus:"UE/Core, Low Impact", category:"cardio_alt", avoids:["upper","preg"]},
+
+    // Strength — upper
+    {name:"Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Hand Release (HR) Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Dumbbell Chest Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Dumbbell Shoulder Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Renegade Row", kind:"pull", focus:"UE/Core", category:"strength", avoids:["upper","core","preg"]},
+    {name:"Bench Triceps Dip", kind:"dip", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Lat Pull-Down", kind:"lat_pulldown", focus:"UE/Core", category:"strength", avoids:["upper"]},
+    {name:"Rope Face Pull", kind:"pull", focus:"UE/Core", category:"strength", avoids:["upper"]},
+    {name:"Seated Band Row", kind:"pull", focus:"UE", category:"strength", avoids:[]},
+    {name:"Wall Slide / Scapular Retraction", kind:"scap", focus:"UE", category:"strength", avoids:[]},
+    {name:"Seated DB Bicep Curl (light, non-weight-bearing)", kind:"pull", focus:"UE", category:"strength", avoids:[]},
+    {name:"Seated DB Triceps Extension (light, non-weight-bearing)", kind:"pull", focus:"UE", category:"strength", avoids:[]},
+    // Strength — lower / full body
+    {name:"Goblet Squat", kind:"compound_lower", focus:"UE/LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Dumbbell Alternating Lunge", kind:"bodyweight_lower", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Split Squat", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Step Up to Hip Flexion", kind:"step_up", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Glute Bridge", kind:"glute_bridge", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Frog Jump", kind:"frog_jump", focus:"LE", category:"strength", avoids:["lower","run","preg"]},
+    {name:"Farmer's Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
+    {name:"Suitcase Carry", kind:"suitcase_carry", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
+    {name:"Mini-Band Monster Walk", kind:"mini_band_walk", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Dumbbell Thrusters", kind:"thruster", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"MedBall Clean and Press", kind:"medball_clean_press", focus:"UE/LE", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Barbell Back Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Barbell Front Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Trap Bar Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Romanian Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Kettlebell Swing", kind:"kb_swing", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Kettlebell Clean", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Push Press", kind:"compound_upper_press", focus:"UE/LE", category:"strength", avoids:["upper","lower"]},
+    {name:"Pull-Up", kind:"pullup", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Chin-Up", kind:"pullup", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Inverted Row", kind:"inverted_row", focus:"UE/Core", category:"strength", avoids:["upper"]},
+    {name:"Cable Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Lateral Raise", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Bulgarian Split Squat", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Hip Thrust", kind:"hip_thrust", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Sled Push", kind:"sled_work", focus:"UE/LE", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Sled Pull", kind:"sled_work", focus:"UE/LE", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Battle Ropes Waves", kind:"battle_ropes", focus:"UE/Core", category:"strength", avoids:["upper"]},
+    {name:"Sandbag Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
+    {name:"Sandbag Clean", kind:"sandbag_clean", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Tire Flip", kind:"tire_flip", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Wall Ball Shots", kind:"wall_ball", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Box Jump", kind:"frog_jump", focus:"LE", category:"strength", avoids:["lower","run","preg"]},
+    {name:"Broad Jump", kind:"frog_jump", focus:"LE", category:"strength", avoids:["lower","run","preg"]},
+    {name:"Calf Raise", kind:"calf_raise_loaded", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Leg Press (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Leg Extension (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Hamstring Curl (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Hammer Curl", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Overhead Triceps Extension", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Lateral Band Walk", kind:"mini_band_walk", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Incline Dumbbell Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Decline Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Diamond Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Pike Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Arnold Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Landmine Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Single-Arm DB Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Machine Chest Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Cable Chest Fly", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Pec Deck Fly", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Close-Grip Bench Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Floor Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Barbell Bent-Over Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"T-Bar Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Single-Arm DB Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Chest-Supported Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Straight-Arm Pulldown", kind:"lat_pulldown", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Reverse Fly", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Band Pull-Apart", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Barbell Shrug", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Front Raise", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Rear Delt Fly", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Upright Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Cuban Press", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Concentration Curl", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Preacher Curl", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Cable Curl", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Skull Crusher", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Cable Lateral Raise", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Zercher Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Overhead Squat", kind:"barbell_compound", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Sumo Squat", kind:"compound_lower", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Box Squat", kind:"barbell_compound", focus:"LE", category:"strength", avoids:["lower","preg"]},
+    {name:"Pause Squat", kind:"barbell_compound", focus:"LE", category:"strength", avoids:["lower","preg"]},
+    {name:"Conventional Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Sumo Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Single-Leg RDL", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Good Morning", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
+    {name:"Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Curtsy Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Lateral Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Deficit Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Cable Pull-Through", kind:"hip_thrust", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Banded Hip Abduction", kind:"mini_band_walk", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Clamshell", kind:"mini_band_walk", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Single-Leg Glute Bridge", kind:"glute_bridge", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Donkey Kick", kind:"glute_bridge", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Barbell Hip Thrust", kind:"hip_thrust", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Seated Calf Raise", kind:"calf_raise_loaded", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Standing Calf Press (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Turkish Get-Up", kind:"thruster", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Man Maker", kind:"thruster", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Devil Press", kind:"thruster", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Bear Crawl", kind:"mountain_climbers", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
+    {name:"Sled Drag", kind:"sled_work", focus:"UE/LE", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Kettlebell Snatch", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Kettlebell Clean and Jerk", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Power Clean (light)", kind:"barbell_compound", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Sandbag Over Shoulder", kind:"sandbag_clean", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
+    {name:"Yoke Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
+    {name:"Log Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Smith Machine Squat", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Assisted Pull-Up Machine", kind:"pullup", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Hack Squat (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Glute Ham Raise", kind:"stability_ball_curl", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Nordic Hamstring Curl", kind:"stability_ball_curl", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Cable Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Dumbbell Pullover", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Landmine Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
+    {name:"Weighted Step-Up", kind:"step_up", focus:"LE/Core", category:"strength", avoids:["lower"]},
+    {name:"Banded Pull-Through", kind:"hip_thrust", focus:"LE", category:"strength", avoids:["lower"]},
+
+    // Core — standard
+    {name:"Sit-Up", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Cross-Legged Reverse Crunch", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Alternating V-Up", kind:"alt_vup", focus:"UE/LE/Core", category:"core", avoids:["core","standing"]},
+    {name:"Flutter Kicks", kind:"leg_raise", focus:"LE/Core", category:"core", avoids:["core","standing"]},
+    {name:"Forearm Plank Hold", kind:"isometric_core", focus:"UE/Core", category:"core", avoids:["upper","standing"]},
+    {name:"Side Plank", kind:"isometric_core", focus:"UE/Core", category:"core", avoids:["upper","standing"]},
+    {name:"Hollow Body Hold", kind:"hollow_body", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Bear Stance Plank Taps", kind:"bear_plank_taps", focus:"UE/LE/Core", category:"core", avoids:["upper","standing"]},
+    {name:"Rotational MedBall Throw", kind:"medball_throw", focus:"UE/LE/Core", category:"core", avoids:["upper","core","preg"]},
+    {name:"Stability Ball Leg Curl", kind:"stability_ball_curl", focus:"LE/Core", category:"core", avoids:[]},
+    {name:"Russian Twist", kind:"russian_twist", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Mountain Climbers", kind:"mountain_climbers", focus:"UE/LE/Core", category:"core", avoids:["upper","core","standing"]},
+    {name:"Ab Wheel Rollout", kind:"ab_wheel", focus:"UE/Core", category:"core", avoids:["upper","core","standing"]},
+    {name:"Cable Woodchopper", kind:"woodchopper", focus:"Core", category:"core", avoids:["core"]},
+    {name:"Cable Crunch", kind:"cable_crunch", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Toes to Bar", kind:"toes_to_bar", focus:"UE/Core", category:"core", avoids:["upper","core","standing"]},
+    {name:"Superman", kind:"superman", focus:"Core", category:"core", avoids:["standing"]},
+    {name:"Reverse Crunch", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Bicycle Crunch", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Standing Cable Crunch", kind:"cable_crunch", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Weighted Sit-Up", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Decline Sit-Up", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"V-Sit Hold", kind:"hollow_body", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Dragon Flag (regression)", kind:"hollow_body", focus:"UE/Core", category:"core", avoids:["upper","core","standing"]},
+    {name:"Windshield Wipers", kind:"russian_twist", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Plank Up-Downs", kind:"bear_plank_taps", focus:"UE/Core", category:"core", avoids:["upper","standing"]},
+    {name:"Copenhagen Plank", kind:"isometric_core", focus:"LE/Core", category:"core", avoids:["lower","standing"]},
+    {name:"Side Plank Reach-Through", kind:"isometric_core", focus:"UE/Core", category:"core", avoids:["upper","standing"]},
+    {name:"Weighted Plank", kind:"isometric_core", focus:"UE/Core", category:"core", avoids:["upper","standing"]},
+    {name:"Med Ball Slam", kind:"medball_throw", focus:"UE/Core", category:"core", avoids:["upper","core","preg"]},
+    {name:"Landmine 180s", kind:"woodchopper", focus:"Core", category:"core", avoids:["core"]},
+    {name:"Cable Rotation", kind:"woodchopper", focus:"Core", category:"core", avoids:["core"]},
+    {name:"Kneeling Ab Wheel Rollout", kind:"ab_wheel", focus:"UE/Core", category:"core", avoids:["upper","core","standing"]},
+    {name:"Standing Ab Wheel Rollout", kind:"ab_wheel", focus:"UE/Core", category:"core", avoids:["upper","core","standing"]},
+    {name:"Sit-Up with Twist", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Jackknife Sit-Up", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Scissor Kicks", kind:"leg_raise", focus:"LE/Core", category:"core", avoids:["core","standing"]},
+    {name:"Hanging Leg Raise", kind:"leg_raise", focus:"UE/LE/Core", category:"core", avoids:["upper","core","standing"]},
+    {name:"Captain's Chair Knee Raise", kind:"leg_raise", focus:"UE/LE/Core", category:"core", avoids:["upper","core","standing"]},
+    {name:"Oblique Crunch", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
+    {name:"Star Plank", kind:"isometric_core", focus:"UE/LE/Core", category:"core", avoids:["upper","standing"]},
+    {name:"Renegade Row Plank Hold", kind:"isometric_core", focus:"UE/Core", category:"core", avoids:["upper","standing"]},
+    {name:"Bicycle Kicks", kind:"leg_raise", focus:"LE/Core", category:"core", avoids:["core","standing"]},
+    {name:"Reverse Plank", kind:"isometric_core", focus:"UE/LE/Core", category:"core", avoids:["upper","lower","standing"]},
+    // Core — restriction-safe
+    {name:"Diaphragmatic Breathing Brace", kind:"breathing_core", focus:"Core", category:"core_safe", avoids:[]},
+    {name:"Bird-Dog", kind:"anti_rotation_core", focus:"UE/LE/Core", category:"core_safe", avoids:[]},
+    {name:"Deadbug", kind:"anti_rotation_core", focus:"UE/LE/Core", category:"core_safe", avoids:[]},
+    {name:"Band Pallof Press", kind:"anti_rotation_core", focus:"Core", category:"core_safe", avoids:["upper"]},
+    {name:"Seated March Core Activation", kind:"seated_march", focus:"LE/Core", category:"core_safe", avoids:[]},
+    {name:"Standing Pallof Press", kind:"anti_rotation_core", focus:"Core", category:"core_safe", avoids:["upper"]},
+    {name:"Suitcase Hold (isometric)", kind:"isometric_core", focus:"UE/Core", category:"core_safe", avoids:["upper"]},
+    {name:"Half-Kneeling Chop", kind:"woodchopper", focus:"Core", category:"core_safe", avoids:[]},
+    {name:"Standing March with Band", kind:"seated_march", focus:"LE/Core", category:"core_safe", avoids:[]},
+    {name:"Wall Sit with Arm Reach", kind:"breathing_core", focus:"UE/LE/Core", category:"core_safe", avoids:["lower"]},
+    {name:"Seated Torso Rotation (light)", kind:"woodchopper", focus:"Core", category:"core_safe", avoids:[]},
+    {name:"Standing Bird-Dog (single-leg reach)", kind:"anti_rotation_core", focus:"UE/LE/Core", category:"core_safe", avoids:["lower"]},
+    {name:"Glute Bridge March", kind:"glute_bridge", focus:"LE/Core", category:"core_safe", avoids:["lower"]},
+    {name:"Isometric Ab Brace (standing)", kind:"breathing_core", focus:"Core", category:"core_safe", avoids:[]},
+    {name:"Kneeling Pallof Press", kind:"anti_rotation_core", focus:"Core", category:"core_safe", avoids:["upper"]},
+    {name:"Half-Kneeling Anti-Rotation Hold", kind:"anti_rotation_core", focus:"Core", category:"core_safe", avoids:["lower"]},
+    {name:"Seated Knee-to-Chest", kind:"seated_march", focus:"LE/Core", category:"core_safe", avoids:[]},
+    {name:"Modified Deadbug (arms only)", kind:"breathing_core", focus:"UE/Core", category:"core_safe", avoids:["upper"]},
+    {name:"Modified Deadbug (legs only)", kind:"breathing_core", focus:"LE/Core", category:"core_safe", avoids:["lower"]},
+    {name:"Standing Core Brace with Overhead Reach", kind:"breathing_core", focus:"UE/Core", category:"core_safe", avoids:["upper"]},
+
+    // Mobility
+    {name:"Dynamic Warm-Up Flow", kind:"mobility_dynamic", focus:"UE/LE", category:"mobility", avoids:["lower"]},
+    {name:"Hip Flexor Stretch", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"90/90 Stretch", kind:"mobility_joint", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Figure 4 Stretch", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Pigeon Stretch", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Quad Stretch", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Hamstring Stretch", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Foam Rolling (quads/calves/lats)", kind:"foam_roll", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Thoracic Spine Rotations", kind:"mobility_joint", focus:"Core", category:"mobility", avoids:[]},
+    {name:"Cat-Cow", kind:"mobility_joint", focus:"Core", category:"mobility", avoids:[]},
+    {name:"World's Greatest Stretch", kind:"mobility_dynamic", focus:"UE/LE/Core", category:"mobility", avoids:["lower"]},
+    {name:"Doorway Chest Stretch", kind:"mobility_static", focus:"UE", category:"mobility", avoids:[]},
+    {name:"Band Shoulder Dislocates", kind:"mobility_joint", focus:"UE", category:"mobility", avoids:["upper"]},
+    {name:"Hip Circles", kind:"mobility_joint", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Walking Knee Hug", kind:"mobility_dynamic", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Standing Quad Stretch", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Standing Hamstring Stretch", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Butterfly Stretch", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Seated Forward Fold", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Lying Spinal Twist", kind:"mobility_static", focus:"Core", category:"mobility", avoids:[]},
+    {name:"IT Band Foam Roll", kind:"foam_roll", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Upper Back Foam Roll", kind:"foam_roll", focus:"UE", category:"mobility", avoids:["upper"]},
+    {name:"Lat Foam Roll", kind:"foam_roll", focus:"UE", category:"mobility", avoids:["upper"]},
+    {name:"Ankle Dorsiflexion Mobilization", kind:"mobility_joint", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Wrist Circles (standing)", kind:"mobility_joint", focus:"UE", category:"mobility", avoids:[]},
+    {name:"Neck Rolls (standing)", kind:"mobility_joint", focus:"UE", category:"mobility", avoids:[]},
+    {name:"Arm Circles", kind:"mobility_dynamic", focus:"UE", category:"mobility", avoids:["upper"]},
+    {name:"Leg Swings (front-to-back)", kind:"mobility_dynamic", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Leg Swings (lateral)", kind:"mobility_dynamic", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Walking Lunge with Twist", kind:"mobility_dynamic", focus:"LE/Core", category:"mobility", avoids:["lower"]},
+    {name:"Spiderman Stretch", kind:"mobility_dynamic", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Inchworm Walkout", kind:"mobility_dynamic", focus:"UE/LE", category:"mobility", avoids:["upper","lower"]},
+    {name:"Scorpion Stretch", kind:"mobility_dynamic", focus:"Core", category:"mobility", avoids:[]},
+    {name:"Standing Side Bend", kind:"mobility_static", focus:"Core", category:"mobility", avoids:[]},
+    {name:"Shoulder Cross-Body Stretch", kind:"mobility_static", focus:"UE", category:"mobility", avoids:["upper"]},
+    {name:"Ankle Circles", kind:"mobility_joint", focus:"LE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Seated Hamstring Stretch", kind:"mobility_static", focus:"LE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Chest Stretch", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Shoulder 90-Degree Rotation", kind:"mobility_joint", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Upper Body Mobility Flow", kind:"mobility_dynamic", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Cobra / Upward Dog", kind:"mobility_joint", focus:"Core", category:"mobility_lowersafe", avoids:["core"]},
+    {name:"Seated Spinal Twist", kind:"mobility_static", focus:"Core", category:"mobility_lowersafe", avoids:[]},
+    {name:"Standing Overhead Reach", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Neck Rolls", kind:"mobility_joint", focus:"UE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Wrist Circles", kind:"mobility_joint", focus:"UE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Seated Figure 4 Stretch", kind:"mobility_static", focus:"LE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Seated Quad Stretch", kind:"mobility_static", focus:"LE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Seated Ankle Pumps", kind:"mobility_joint", focus:"LE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Seated Toe Raises", kind:"mobility_joint", focus:"LE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Shoulder Thumbs Rotation", kind:"mobility_joint", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Triceps Stretch (seated)", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Doorway Chest Stretch (seated)", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Seated Cat-Cow", kind:"mobility_joint", focus:"Core", category:"mobility_lowersafe", avoids:[]},
+    {name:"Seated Torso Twist", kind:"mobility_static", focus:"Core", category:"mobility_lowersafe", avoids:[]},
+    {name:"Child's Pose (supported)", kind:"mobility_static", focus:"UE/LE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Seated Neck Stretch", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Wrist Flexor Stretch", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Wrist Extensor Stretch", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Seated Overhead Triceps Stretch", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
+    {name:"Seated Shoulder Blade Squeeze", kind:"mobility_joint", focus:"UE", category:"mobility_lowersafe", avoids:[]}
+  ];
+
+  // Curated pregnancy cardio list — kept separate from filter logic for OB-safety review, not auto-derived
+  const CARDIO_PREG = [
+    {name:"Brisk Walk", kind:"cardio_steady_walk", focus:"LE, Low Impact"},
+    {name:"Biking (Easy)", kind:"bike_easy", focus:"LE, Low Impact"},
+    {name:"Water Walking / Swim", kind:"pool", focus:"UE/LE, Low Impact"},
+    {name:"Prenatal Mobility Flow", kind:"mobility_dynamic", focus:"UE/LE/Core"},
+    {name:"Recumbent Bike (Easy)", kind:"bike_easy", focus:"LE, Low Impact"},
+    {name:"Prenatal Yoga Flow", kind:"mobility_dynamic", focus:"UE/LE/Core"},
+    {name:"Prenatal Pilates Flow", kind:"mobility_dynamic", focus:"UE/LE/Core"},
+    {name:"Stationary Elliptical (Easy)", kind:"bike_easy", focus:"UE/LE, Low Impact"},
+    {name:"Low-Intensity Treadmill Walk", kind:"cardio_steady_walk", focus:"LE, Low Impact"},
+    {name:"Aqua Prenatal Class", kind:"pool", focus:"UE/LE, Low Impact"}
+  ];
+
+  // ---- Data integrity check (runs on every generation — cheap at this scale) ----
+  // Catches a typo'd or missing "kind" on any exercise entry before it can crash
+  // the page for an end user (only when that specific exercise gets rotated into
+  // view). Anyone hand-editing the exercise library should see this immediately
+  // rather than discover it via an intermittent, hard-to-reproduce crash.
+  function validateLibraryData(){
+    const problems = [];
+    const seen = {};
+    [...MASTER_LIBRARY, ...CARDIO_PREG].forEach(ex=>{
+      if(!RX[ex.kind]) problems.push(`"${ex.name}" uses undefined kind "${ex.kind}"`);
+      const dupKey = (ex.category||'cardio_preg')+'::'+ex.name;
+      if(seen[dupKey]) problems.push(`Duplicate name "${ex.name}" within the same category`);
+      seen[dupKey] = true;
+    });
+    return problems;
+  }
+  const libraryProblems = validateLibraryData();
+
+  // ---- Equipment inference ----
+  // Kind-based defaults for equipment that isn't obvious from the exercise name.
+  const KIND_EQUIP = {
+    cardio_interval_bike:"cardio_machine", cardio_steady_lowimpact:"cardio_machine", skierg_interval:"cardio_machine",
+    assault_bike_interval:"cardio_machine", echo_bike_interval:"cardio_machine", stair_climber_steady:"cardio_machine",
+    bike_easy:"cardio_machine", arm_bike:"cardio_machine", pool:"pool", battle_ropes:"battle_ropes",
+    barbell_compound:"barbell", hinge_pattern:"barbell", kb_swing:"kettlebell", sled_work:"sled",
+    sandbag_clean:"sandbag", tire_flip:"tire", wall_ball:"medball", medball_clean_press:"medball", medball_throw:"medball",
+    lat_pulldown:"machine", leg_machine:"machine", mini_band_walk:"band",
+    farmers_carry:"dumbbell", suitcase_carry:"dumbbell", thruster:"dumbbell"
+  };
+  function inferEquipment(ex){
+    const n = ex.name.toLowerCase();
+    if(n.includes("barbell")||n.includes("trap bar")) return "barbell";
+    if(n.includes("dumbbell")||n.includes(" db ")||n.startsWith("db ")) return "dumbbell";
+    if(n.includes("kettlebell")) return "kettlebell";
+    if(n.includes("cable")||n.includes("machine")||n.includes("lat pull")||n.includes("leg press")||n.includes("leg extension")||n.includes("hamstring curl (machine)")||n.includes("pec deck")||n.includes("smith")||n.includes("hack squat")) return "machine";
+    if(n.includes("band")) return "band";
+    if(n.includes("med ball")||n.includes("medball")||n.includes("wall ball")) return "medball";
+    if(n.includes("sandbag")) return "sandbag";
+    if(n.includes("sled")) return "sled";
+    if(n.includes("tire")) return "tire";
+    if(n.includes("battle rope")) return "battle_ropes";
+    if(n.includes("pool")||n.includes("water")||n.includes("swim")||n.includes("aqua")) return "pool";
+    return KIND_EQUIP[ex.kind] || "bodyweight";
+  }
+  function equipmentAllowed(ex){
+    const cat = inferEquipment(ex);
+    if(cat==="bodyweight") return true;
+    const catKeyMap = {cardio_machine:"cardio", battle_ropes:"battleropes", tire:"sled"};
+    const key = "eq_"+(catKeyMap[cat] || cat);
+    return equip[key] !== false; // default true if not specified
+  }
+
+  function libraryPool(categories){
+    const base = MASTER_LIBRARY.filter(e =>
+      categories.includes(e.category) && !e.avoids.some(a => R[a])
+    );
+    const equipFiltered = base.filter(equipmentAllowed);
+    // Graceful fallback: if the equipment filter leaves too few options, ignore it for this call
+    // rather than showing a sparse or empty day.
+    return equipFiltered.length >= 3 ? equipFiltered : base;
+  }
+
+  // Rotate the selection window by phase so different weeks pull different exercises
+  // from the same filtered library, instead of repeating the identical 3-5 every phase.
+  function selectFromPool(pool, phaseIdx, count){
+    count = count || 5;
+    if(pool.length <= count) return pool;
+    const start = (phaseIdx * 2) % pool.length;
+    const sel = [];
+    for(let i=0;i<count;i++){ sel.push(pool[(start+i) % pool.length]); }
+    return sel;
+  }
+
+  function pickPool(kind){
+    if(kind==="cardio"){
+      if(R.preg) return CARDIO_PREG;
+      if(R.lowerFull){
+        // Fully restricted: even low-impact leg-driven cardio machines are out —
+        // only genuinely leg-free modalities remain.
+        const legFree = ['arm_bike','pool','battle_ropes'];
+        const pool = libraryPool(["cardio_alt"]).filter(e=>legFree.includes(e.kind));
+        return pool.length>=3 ? pool : libraryPool(["cardio_alt"]);
+      }
+      if(R.run || R.lower) return libraryPool(["cardio_alt"]);
+      if(cardioModality) return libraryPool(["cardio"]); // still running/shuttle-based — cleared for HAMR
+      return libraryPool(["cardio","cardio_alt"]);
+    }
+    if(kind==="strength"){ return libraryPool(["strength"]); }
+    if(kind==="core"){ return (R.core||R.standing) ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]); }
+    if(kind==="mobility"){
+      if(R.lowerFull){
+        // Fully restricted: drop lower-extremity mobility work entirely, not just
+        // the loaded strength/cardio pieces — upper-body and core mobility only.
+        const pool = libraryPool(["mobility_lowersafe","mobility"]).filter(e=>!/\bLE\b/.test(e.focus||""));
+        return pool.length>=3 ? pool : libraryPool(["mobility_lowersafe"]);
+      }
+      return R.lower ? libraryPool(["mobility_lowersafe"]) : libraryPool(["mobility","mobility_lowersafe"]);
+    }
+  }
+
+  function exTable(shownList, phaseIdx, scale, dayKey, fullPool){
+    const candidatePool = fullPool || shownList;
+    const rows = shownList.map((ex,i)=>{
+      const p = rx(ex.kind, phaseIdx);
+      const load = scale ? p.load + " — reduced volume (~70%)" : p.load;
+      const rowId = `${dayKey}-${i}`;
+      const swapBtn = dayKey ? `<td class="swapcol no-print"><button type="button" class="swap-btn" onclick="swapExercise('${dayKey}',${i})">⟳ Swap</button></td>` : "";
+      return `<tr><td class="exname" id="exname-${rowId}">${ex.name}<span class="focustag">${ex.focus||''}</span></td><td class="exsr" id="exsr-${rowId}">${p.sr}</td><td class="exload" id="exload-${rowId}">${load}</td>${swapBtn}</tr>`;
+    }).join("");
+    if(dayKey){
+      window.__swap = window.__swap || {};
+      window.__swap[dayKey] = { pool: candidatePool.slice(), shown: shownList.slice(), phaseIdx: phaseIdx, scale: !!scale };
+    }
+    const swapHead = dayKey ? `<th class="swapcol no-print"></th>` : "";
+    return `<table class="exlist"><thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th>${swapHead}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  const dayNotes = {
+    cardio: R.preg ? "Follow OB/profile guidance exactly — this is general framing only, not a prescription." :
+            R.run ? "Impact-free training toward whatever cardio modality is authorized on the AF Form 469 (HAMR, or 2km walk only if specifically stated — the walk is not a default alternate)." :
+            cardioModality ? "Excused from the 2.0-mile run specifically, cleared for 20m HAMR — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Programming favors shuttle/interval work matching HAMR demands." :
+            R.lower ? "Impact-free modality selected to protect the restricted joint." : "",
+    strength: (R.upper && R.lower) ? "Both upper and lower body restricted — kept to seated, pain-free-range work only. Escalate to medical provider for a fuller program." :
+              R.upper ? "No push-up loading — coordinate progression with medical provider before reintroducing." :
+              strengthModality ? "Excused from the timed push-up specifically, cleared for 2-min HRPU — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Full upper-body programming continues; HRPU pattern is prioritized." :
+              R.lower ? "No loaded squat/lunge patterns — upper-body focus to protect the restricted joint." : "",
+    core: (R.core||R.standing) ? "No sit-ups, crunches, or sustained plank until profile clears." :
+          coreModality ? "Excused from the timed sit-up specifically, cleared for CLRC or timed plank — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Full core programming continues; CLRC/plank pattern is prioritized." : "",
+    mobility: R.lower ? "Keep load off the restricted joint — coordinate with any PT-prescribed corrective work." : ""
+  };
+
+  const dayTitles = {
+    cardio: R.preg ? "Cardio — Low Impact (OB-Cleared)" : cardioModality ? "Cardio — HAMR Preparation (Modality Exemption)" : (R.run || R.lower) ? "Cardio — Alternate Modality" : "Cardio — Run Development",
+    strength: (R.upper && R.lower) ? "Upper Extremity — Seated / Pain-Free Range Only" :
+              R.upper ? "Upper Extremity — Lower Body & Core-Safe Focus" :
+              strengthModality ? "Upper Extremity — HRPU Progression (Modality Exemption)" :
+              R.lower ? "Upper Extremity — Focus (Lower Restricted)" : "Upper Extremity — Push-Up Progression",
+    core: (R.core||R.standing) ? "Core — Restriction-Safe" : coreModality ? "Core — CLRC/Plank Progression (Modality Exemption)" : "Core — Endurance Work",
+    mobility: "Mobility & Recovery"
+  };
+
+  const phases = [];
+  if(timeline>=8){
+    phases.push({ name:"Phase 1 — Foundation", weeks: timeline>=12 ? "Weeks 1–3" : "Weeks 1–2" });
+    phases.push({ name:"Phase 2 — Build", weeks: timeline>=12 ? "Weeks 4–8" : "Weeks 3–5" });
+    phases.push({ name: objective==="retest" ? "Phase 3 — Peak for Reassessment" : "Phase 3 — Progress & Sustain", weeks: timeline>=12 ? "Weeks 9–12" : "Weeks 6–8" });
+  } else {
+    phases.push({name:"Phase 1 — Foundation", weeks: timeline>=4 ? "Weeks 1–2" : "Week 1"});
+    phases.push({name:"Phase 2 — Build & Sustain", weeks: timeline>=4 ? `Weeks 3–${timeline}` : `Week ${timeline}`});
+  }
+
+  function prioritize(sel, pool, matchFn){
+    const found = pool.find(matchFn);
+    if(found && !sel.some(e=>e.name===found.name)){
+      return [found].concat(sel.slice(0, sel.length-1));
+    }
+    return sel;
+  }
+
+  // ---- Long Slow Run (Item 3d) — tied to Ability Level / PFRA score band ----
+  // Level 1 uses the actual Couch to 5K progression building toward 2 miles;
+  // Levels 2/3 progress a straight distance target across the block.
+  const C25K_WEEKS = [
+    "Jog 60s / Walk 90s, repeat — 20 min total",
+    "Jog 90s / Walk 2min, repeat — 20 min total",
+    "2x: Jog 200m, Walk 200m, Jog 400m, Walk 400m",
+    "Jog 400m, Walk 200m, Jog 800m, Walk 400m, Jog 400m, Walk 200m, Jog 800m",
+    "Jog 800m/Walk 400m x2, then Jog 800m",
+    "Jog 800m, Walk 400m, Jog 1.6km, Walk 400m, Jog 800m",
+    "Jog 4km (25 min) continuous, no walking",
+    "Jog 4.5km (28 min) continuous, no walking",
+    "Jog 5km (30 min) continuous — final week"
+  ];
+  function longSlowRunPrescription(phaseIdx, totalPhases){
+    const t = totalPhases>1 ? phaseIdx/(totalPhases-1) : 1;
+    if(ability===1){
+      const week = Math.min(9, Math.max(1, Math.round(1 + t*8)));
+      return { name:`Long Slow Run — C25K Week ${week}`, sr: C25K_WEEKS[week-1], load:"Conversational pace, build toward 2 mi" };
+    } else if(ability===2){
+      const dist = (2 + t*1).toFixed(1);
+      return { name:"Long Slow Run", sr: `${dist} mi continuous`, load:"Conversational pace" };
+    } else {
+      const dist = (3 + t*2).toFixed(1);
+      return { name:"Long Slow Run", sr: `${dist} mi continuous`, load:"Conversational pace, build toward 5 mi" };
+    }
+  }
+
+  // ---- HAMR as biweekly HIIT (Item 3c) — open to everyone regardless of restriction ----
+  function hamrBiweeklyPrescription(phaseIdx){
+    const isOnWeek = phaseIdx % 2 === 0;
+    return {
+      name:"20m HAMR (Biweekly HIIT)",
+      sr:"1x shuttle-run test effort",
+      load: isOnWeek ? "Scheduled this phase — full shuttle effort" : "Off this phase — resumes next phase (every other week)"
+    };
+  }
+
+  function staticExRow(ex){
+    return `<tr><td class="exname">${ex.name}<span class="focustag"></span></td><td class="exsr">${ex.sr}</td><td class="exload">${ex.load}</td></tr>`;
+  }
+
+  // ---- Sprint File HIIT Day (Item 3a) ----
+  // parseMinSec/formatMinSec/SPRINT_REF_2MILE/SPRINT_REF_1MILE/SPRINT_WORKOUTS
+  // now live at global scope (shared with the Run Builder tab) — see top of script.
+  // Workouts 1-4 scale off the 2.0-mile baseline; workouts 5-8 (post-reassessment)
+  // scale off the 1-mile reassessment time if entered, else an estimated
+  // 1-mile-equivalent derived proportionally from the 2.0-mile baseline.
+  function computeSprintDay(phaseIdx, totalPhases, baselineSec, reassessSec){
+    const workoutIdx = totalPhases>1 ? Math.min(7, Math.round((phaseIdx/(totalPhases-1))*7)) : 0;
+    const usesReassess = workoutIdx >= 4;
+    let ratio = 1, note = "";
+    if(usesReassess){
+      const estReassess = baselineSec ? baselineSec * (SPRINT_REF_1MILE/SPRINT_REF_2MILE) : null;
+      const actual = reassessSec || estReassess;
+      ratio = actual ? actual/SPRINT_REF_1MILE : 1;
+      note = reassessSec ? "" : "No 1-mile reassessment entered — paces estimated proportionally from the 2.0-mile baseline; enter the reassessment time after week 4-5 for accuracy.";
+    } else {
+      ratio = baselineSec ? baselineSec/SPRINT_REF_2MILE : 1;
+    }
+    return {
+      workoutNum: workoutIdx+1,
+      note,
+      rows: SPRINT_WORKOUTS[workoutIdx].map(r=>({
+        name: r.name,
+        sr: `Work ${formatMinSec(r.work*ratio)}`,
+        load: `Rest ${r.rest!=null?formatMinSec(r.rest*ratio):'n/a'}${r.setRest!=null?`, Set Rest ${formatMinSec(r.setRest*ratio)}`:''}`
+      }))
+    };
+  }
+
+  // ---- Gains Lab rowing-based HIIT (Item 3b) — for cardio-restricted members ----
+  const GAINS_LAB_WEEKS = [
+    {category:"Speed/Threshold", name:"3 Rounds: Row 5:00, Rest 2:00", subs:"Bike: YES · Run: YES · Ski: YES"},
+    {category:"Anaerobic", name:"8 Rounds: Row :30 (very high intensity), Rest 2:30", subs:"Bike: YES (Bike 1:00, Rest 5:00) · Run: NO · Ski: NO"},
+    {category:"Endurance", name:"Row 24 min, consistent pace, no kick at finish", subs:"Bike: YES · Run: YES · Ski: NO"},
+    {category:"Max Aerobic Power", name:"20 Rounds: Row :30, Rest :30", subs:"Bike: YES · Run: YES · Ski: YES"}
+  ];
+
+  // ---- Pregnancy & Postpartum Programming (Item 8) ----
+  // Condensed from the official DAF Pregnancy & Postpartum Performance Training
+  // Guide (P3T Program, June 2025) — one representative workout per stage rather
+  // than the full multi-week progression, with room to expand later. The guide's
+  // own disclaimer applies: not specific medical guidance, obtain clearance from
+  // a medical provider before starting or continuing this program.
+  const PREG_STAGES = {
+    t1: {
+      label:"1st Trimester",
+      workout:[
+        {name:"Squat Variation (air squat, goblet squat, etc.)", sr:"3x30s", load:"Bodyweight or light load"},
+        {name:"Overhead Push/Pull Variation", sr:"3x30s", load:"Bodyweight, band, or light DB"},
+        {name:"Carry Variation (farmer's, suitcase, waiter's)", sr:"3x30s", load:"Light-moderate load"},
+        {name:"Horizontal Push Variation (push-up, bench press)", sr:"3x30s", load:"Bodyweight or light load"},
+        {name:"Horizontal/Vertical Pull Variation (row)", sr:"3x30s", load:"Band or light DB"},
+        {name:"Hinge Variation (hip hinge, glute bridge)", sr:"3x30s", load:"Bodyweight or light load"},
+        {name:"Plank Variation", sr:"3x30s", load:"Bodyweight"},
+        {name:"Birth Squat", sr:"3x30s", load:"Bodyweight"}
+      ],
+      cardio:"Run, Row, or Bike — 60s on / 120s off, 15 min total",
+      note:"Progresses 3x30s (wk 1-2) → 4x30s (wk 3-4) → 5x30s (wk 5-6). Mammary tenderness, morning sickness, and increased tiredness are common — adjust as tolerated."
+    },
+    t2: {
+      label:"2nd Trimester",
+      workout:[
+        {name:"Squat Variation", sr:"3x45s", load:"Bodyweight or light load"},
+        {name:"Overhead Push/Pull Variation", sr:"3x45s", load:"Band or light DB"},
+        {name:"Carry Variation", sr:"3x45s", load:"Light-moderate load"},
+        {name:"Horizontal Push Variation", sr:"3x45s", load:"Bodyweight or light load"},
+        {name:"Horizontal/Vertical Pull Variation", sr:"3x45s", load:"Band or light DB"},
+        {name:"Hinge Variation", sr:"3x45s", load:"Bodyweight or light load"},
+        {name:"Plank Variation", sr:"3x45s", load:"Bodyweight"},
+        {name:"Birth Squat", sr:"3x45s", load:"Bodyweight"}
+      ],
+      cardio:"Continuous Step-Ups — 4 min on / 1 min off x5, or Jog/Walk 20 min",
+      note:"By 20 weeks the uterus reaches belly-button level — avoid prone (face-down) position exercises. Progresses 3x45s → 4x45s → 3x45s across the block."
+    },
+    t3: {
+      label:"3rd Trimester",
+      workout:[
+        {name:"Squat Variation", sr:"4x8", load:"Bodyweight or light load"},
+        {name:"Incline Push-Up", sr:"3x10", load:"Bodyweight"},
+        {name:"Band Pull-Apart", sr:"3x12", load:"Light band"},
+        {name:"Seated DB Overhead Press", sr:"2x10", load:"Light DB"},
+        {name:"Hip Thrust", sr:"2x15", load:"Bodyweight"}
+      ],
+      cardio:"Cycling 15 min, Continuous Step-Ups 15 min, or Sled Drag 15 min (rotate by session)",
+      note:"Avoid exercises on the back past 20 weeks unless medically cleared. Volume tapers across the block (e.g. 4x8 → 4x10 → 3x5) as term approaches."
+    },
+    pp1: {
+      label:"Postpartum 0-6 Weeks",
+      workout:[
+        {name:"Box Breathing", sr:"1-3x1 min", load:"Bodyweight"},
+        {name:"Cat-Cow", sr:"1-3x8", load:"Bodyweight"},
+        {name:"Single Leg QL Stretch", sr:"1-3x30s", load:"Bodyweight"},
+        {name:"Pelvic Tilts", sr:"1-3x10 / 2x8", load:"Bodyweight"},
+        {name:"Glute Bridge", sr:"1-3x10 / 2x8", load:"Bodyweight"},
+        {name:"Heel Slides", sr:"1-3x10 / 2x8", load:"Bodyweight"}
+      ],
+      cardio:"Walking — 5 min (wk 1-2) → 10 min (wk 3-4) → 12 min (wk 5-6)",
+      note:"Emphasis is rest, breathwork, and gentle pelvic-floor reconnection — not conditioning. Complete the Daily Readiness Assessment before every session."
+    },
+    pp2: {
+      label:"Postpartum 7-12 Weeks",
+      workout:[
+        {name:"Cat-Cow", sr:"2x10", load:"Bodyweight"},
+        {name:"High Knee March in Place", sr:"2x10 steps ea. side", load:"Bodyweight"},
+        {name:"Arm Circles", sr:"2x12", load:"Bodyweight"},
+        {name:"Bodyweight Squat", sr:"2x10", load:"Bodyweight"},
+        {name:"Incline Push-Up", sr:"2x10", load:"Bodyweight"},
+        {name:"Seated Band Row", sr:"2x10", load:"Light band"}
+      ],
+      cardio:"Walking — 10 min (wk 7-8) → 15 min (wk 9-10) → 20 min (wk 11-12)",
+      note:"Integration into strength and single-leg hip stability. If cleared for return to run, begin the R2R (Return to Run) Screen and Protocol below."
+    },
+    pp3: {
+      label:"Postpartum 13-18 Weeks",
+      workout:[
+        {name:"Quadruped Hip Circles", sr:"2x10", load:"Bodyweight"},
+        {name:"High Knee March", sr:"2x20yd", load:"Bodyweight"},
+        {name:"Side Lying Open Book", sr:"2x10", load:"Bodyweight"},
+        {name:"Front Squat Variation", sr:"4x5", load:"Light-moderate load"},
+        {name:"Push-Ups", sr:"2x10", load:"Bodyweight"},
+        {name:"1-Arm DB Row", sr:"2x12 ea. side", load:"Light-moderate DB"}
+      ],
+      cardio:"Incline Treadmill Walk 15 min",
+      note:"Slow integration into running if cleared via the R2R Screen and Protocol below. Continue building strength and cardio in parallel."
+    }
+  };
+  const PREG_R2R_SCREEN = ["Single leg balance — 10s ea. leg", "Single leg hopping — 10 reps ea. leg", "Single leg squat — 10 reps ea. leg", "Jogging in place — 60s", "Forward bounding — 10 reps ea. leg", "Running man — 10 reps ea. leg"];
+  const PREG_READINESS_CATEGORIES = ["Sleep","Mood","Energy","Stress","Soreness"];
+
+  const phaseHTML = phases.map((p, idx) => {
+    let cardioPool = pickPool("cardio");
+    let strengthPool = pickPool("strength");
+    let corePool = pickPool("core");
+    let mobilityPool = pickPool("mobility");
+    let cardioSel = selectFromPool(cardioPool, idx, 5);
+    let strengthSel = selectFromPool(strengthPool, idx, 5);
+    let coreSel = selectFromPool(corePool, idx, 5);
+    let mobilitySel = selectFromPool(mobilityPool, idx, 5);
+    if(cardioModality) cardioSel = prioritize(cardioSel, cardioPool, e=>e.name.includes("HAMR")||e.name.includes("Shuttle")||e.name.includes("Ladder"));
+    if(strengthModality) strengthSel = prioritize(strengthSel, strengthPool, e=>e.name.includes("Hand Release"));
+    if(coreModality) coreSel = prioritize(coreSel, corePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
+    const k = (d)=>`${instanceId}-p${idx}-${d}`;
+    return `
+    <div class="phase">
+      <div class="phase-head"><span class="name">${p.name}</span><span class="weeks">${p.weeks}</span></div>
+      <div class="phase-body">
+        <div class="day">
+          <div class="dname">Day 1 · ${dayTitles.cardio}</div>
+          ${dayNotes.cardio?`<div class="dnote">${dayNotes.cardio}</div>`:""}
+          ${exTable(cardioSel, idx, false, k('cardio'), cardioPool)}
+          ${(!R.preg && (cardioType==="none" || cardioModality)) ? `
+          <table class="exlist" style="margin-top:6px;">
+            <tbody>
+              ${(cardioType==="none" && !R.preg) ? staticExRow(longSlowRunPrescription(idx, phases.length)) : ""}
+              ${staticExRow(hamrBiweeklyPrescription(idx))}
+            </tbody>
+          </table>` : ""}
+          ${(cardioType==="none" && !R.preg) ? (() => {
+            const sd = computeSprintDay(idx, phases.length, sprintBaselineSec, sprintReassessSec);
+            return `
+          <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
+          ${sd.note ? `<div class="dnote">${sd.note}</div>` : ""}
+          <table class="exlist" style="margin-top:6px;">
+            <tbody>${sd.rows.map(r=>staticExRow(r)).join("")}</tbody>
+          </table>`;
+          })() : ""}
+          ${((cardioType==="modality" || cardioType==="component") && !R.preg) ? (() => {
+            const gl = GAINS_LAB_WEEKS[idx % GAINS_LAB_WEEKS.length];
+            return `
+          <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (Gains Lab, Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
+          <table class="exlist" style="margin-top:6px;">
+            <tbody>${staticExRow({name:`Row — ${gl.category}`, sr: gl.name, load: gl.subs})}</tbody>
+          </table>`;
+          })() : ""}
+        </div>
+        <div class="day">
+          <div class="dname">Day 2 · ${dayTitles.strength}</div>
+          ${dayNotes.strength?`<div class="dnote">${dayNotes.strength}</div>`:""}
+          ${exTable(strengthSel, idx, false, k('strength'), strengthPool)}
+        </div>
+        <div class="day">
+          <div class="dname">Day 3 · ${dayTitles.core}</div>
+          ${dayNotes.core?`<div class="dnote">${dayNotes.core}</div>`:""}
+          ${exTable(coreSel, idx, false, k('core'), corePool)}
+        </div>
+        <div class="day">
+          <div class="dname">Day 4 · ${dayTitles.mobility}</div>
+          ${dayNotes.mobility?`<div class="dnote">${dayNotes.mobility}</div>`:""}
+          ${exTable(mobilitySel, idx, false, k('mobility'), mobilityPool)}
+        </div>
+        <div class="day">
+          <div class="dname">Day 5 · Repeat, Reduced Volume</div>
+          <div class="ddesc">Cardio and strength work repeated at lighter volume. Rest or active recovery remaining days.</div>
+          ${exTable(cardioSel.slice(0,2).concat(strengthSel.slice(0,2)), idx, true, k('day5'), cardioPool.concat(strengthPool))}
+        </div>
+      </div>
+    </div>
+  `;
+  }).join("");
+
+  const restrictionList = [];
+  if(cardioType==="modality") restrictionList.push("Cardio: Exercise Modality Exemption (excused from run, cleared HAMR)");
+  if(cardioType==="component") restrictionList.push("Cardio: Component Exemption (excused entirely)");
+  if(strengthType==="modality") restrictionList.push("Strength: Exercise Modality Exemption (excused from push-up, cleared HRPU)");
+  if(strengthType==="component") restrictionList.push("Strength: Component Exemption (excused entirely)");
+  if(coreType==="modality") restrictionList.push("Core: Exercise Modality Exemption (excused from sit-up, cleared CLRC/Plank)");
+  if(coreType==="component") restrictionList.push("Core: Component Exemption (excused entirely)");
+  if(R.lowerFull) restrictionList.push("Lower Extremity: Fully Restricted (avoid all lower-body loading)");
+  else if(R.lower) restrictionList.push("Lower Extremity: Restricted (avoid loaded lower-body work)");
+  if(R.preg) restrictionList.push("Pregnancy profile");
+  if(R.standing) restrictionList.push("No prolonged standing / static hold");
+
+  const matrixHTML = matrixRows.map(r=>`
+    <tr>
+      <td class="comp-name">${r.name}</td>
+      <td><span class="stamp ${r.status}">${STATUS_LABEL[r.status]}</span></td>
+      <td>${r.note}</td>
+    </tr>
+  `).join("");
+
+  const today = new Date();
+  const docId = `FD-${today.getFullYear()}${String(today.getMonth()+1).padStart(2,'0')}${String(today.getDate()).padStart(2,'0')}-${Math.floor(Math.random()*900+100)}`;
+  const LAST_VERIFIED = "AFMAN36-2905 verified current as of 24 Mar 2026 · Playbook 2.0 verified current as of Feb 2026 · content checked 19 Jul 2026";
+  const memberName = escapeHtml([params.firstName, params.lastName].filter(Boolean).join(' ').trim());
+
+  const html = `
+    ${libraryProblems.length ? `
+    <div class="paper" style="border:3px solid var(--stamp-red);margin-bottom:14px;">
+      <b style="color:var(--stamp-red);font-family:'IBM Plex Sans Condensed',sans-serif;font-size:15px;">⚠ EXERCISE LIBRARY DATA ERROR — FIX BEFORE USE</b>
+      <p style="font-size:12.5px;margin-top:8px;">One or more exercises in the library have bad data and were skipped or replaced with a generic fallback. Fix these before relying on this tool:</p>
+      <ul style="font-size:12px;">${libraryProblems.map(p=>`<li>${escapeHtml(p)}</li>`).join("")}</ul>
+    </div>` : ""}
+    <div class="paper">
+      <div class="doc-head">
+        <div>
+          <div class="title">Fitness Directive</div>
+          ${memberName ? `<div class="memo-line" style="margin-top:2px;"><b>MEMBER LABEL:</b> ${memberName} <span style="font-style:italic;color:var(--ink-soft);">(demo label — not verified identity)</span></div>` : ""}
+        </div>
+        <div class="doc-id">
+          DOC ${docId}<br>
+          GENERATED ${today.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})}<br>
+          REF AFMAN36-2905 (24 Mar 2026) / Playbook 2.0
+        </div>
+      </div>
+
+      <div class="memo-line"><b>OBJECTIVE:</b> ${objLabel}</div>
+      <div class="memo-line"><b>ABILITY LEVEL:</b> Level ${ability} (per Warfighter's Fitness Playbook 2.0 tiering)</div>
+      <div class="memo-line"><b>BLOCK LENGTH:</b> ${timeline} weeks</div>
+      ${notes ? `<div class="memo-line"><b>PROFILE NOTES:</b> ${notes}</div>` : ""}
+
+      <div class="profile-strip">
+        <div class="cell"><div class="k">Gender</div><div class="v">${gender==='male'?'Male':'Female'}</div></div>
+        <div class="cell"><div class="k">Age</div><div class="v">${age}</div></div>
+        <div class="cell"><div class="k">Height</div><div class="v">${Math.floor(height/12)}'${height%12}"</div></div>
+        <div class="cell"><div class="k">Weight</div><div class="v">${weight} lb</div></div>
+        <div class="cell"><div class="k">Ability</div><div class="v">L${ability}</div></div>
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;margin:10px 0 16px;">
+        <tr>
+          <td style="width:50%;padding:8px 12px 8px 0;font-size:11.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;">
+            Supervisor: _________________________________
+          </td>
+          <td style="width:50%;padding:8px 0 8px 12px;font-size:11.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;">
+            Assigned PFL: _________________________________
+          </td>
+        </tr>
+      </table>
+
+      <div class="notes-box" style="border-left-color:${onPfraHold ? 'var(--stamp-red)' : 'var(--stamp-green)'};">
+        <b>${onPfraHold ? 'PFRA HOLD — Adaptive Fitness Program (AFP)' : 'Not on PFRA Hold'}</b><br>
+        ${onPfraHold
+          ? `This member has one or more documented component exemptions and is on PFRA Hold — not authorized for official testing (AFMAN36-2905 para 3.10.6). This directive serves as unit-led Adaptive Fitness Program content for the duration of the profile (para 4.1.2). ${reconditioningText}`
+          : `No component exemption is set, so this directive is standard PFRP training, not AFP content. If the member's AF Form 469 has a composite, component, or modality exemption, set the applicable status above.`
+        }
+      </div>
+
+      ${objectiveWarning ? `
+      <div class="notes-box" style="border-left-color:var(--amber);">
+        <b>⚠ Objective/Status Mismatch</b><br>
+        ${objectiveWarning}
+      </div>` : ""}
+
+      ${genderWarning ? `
+      <div class="notes-box" style="border-left-color:var(--amber);">
+        <b>⚠ Gender/Pregnancy Mismatch</b><br>
+        ${genderWarning}
+      </div>` : ""}
+
+      ${pfraFail ? `
+      <div class="notes-box" style="border-left-color:var(--amber);">
+        <b>PFRA FAILURE — FRP Enrollment</b><br>
+        This member failed a PFRA and is enrolled in the Fitness Reconditioning Program (FRP), independent of any medical exemption status above. This is a distinct remedial track — it does not place the member on PFRA Hold; the member still tests, on an accelerated reassessment cycle with structured programming.
+      </div>` : ""}
+
+      ${frpWarning ? `
+      <div class="notes-box" style="border-left-color:var(--amber);">
+        <b>⚠ Objective/FRP Mismatch</b><br>
+        ${frpWarning}
+      </div>` : ""}
+
+      ${!R.preg ? `
+      <div class="notes-box" style="border-left-color:${whtrDietaryTriggered ? 'var(--stamp-red)' : (whtrDueText ? 'var(--amber)' : 'var(--stamp-green)')};">
+        <b>Body Composition (WHtR) Tracking</b><br>
+        ${hasWaist ? `Current WHtR: <b>${whtr.toFixed(2)}</b> (waist ${waist}in / height ${height}in)${whtrDaysSince!==null ? `, last checked ${whtrDaysSince} day(s) ago` : ''}.` : 'No waist measurement on file yet.'}
+        ${whtrDueText ? `<br>${whtrDueText}` : ''}
+        ${whtrDietaryTriggered ? `<br><b>WHtR ≥ 0.55 — dietary referral indicated.</b> Schedule the member with a dietitian/nutritionist.` : ''}
+      </div>` : ""}
+
+      ${whtrDietaryTriggered ? `
+      <div class="notes-box" style="border-left-color:var(--stamp-red);">
+        <b>Dietary Programming</b><br>
+        This member's WHtR meets the threshold for a dietary referral. Schedule an appointment with a dietitian/nutritionist and enter what they provide below.
+        <div style="margin-top:8px;padding:8px 10px;background:rgba(255,255,255,0.5);border:1px dashed var(--ink-soft);border-radius:2px;min-height:24px;">
+          ${dietitianNotes ? dietitianNotes.replace(/\n/g,'<br>') : '<span style="color:var(--ink-soft);font-style:italic;">Not yet entered — fill in after the dietitian appointment.</span>'}
+        </div>
+      </div>` : ""}
+
+      ${R.preg ? (() => {
+        const stage = PREG_STAGES[pregStage] || PREG_STAGES.t1;
+        const isPostpartum = pregStage.startsWith('pp');
+        return `
+      <h4 class="section-h">Pregnancy &amp; Postpartum Programming — ${stage.label}</h4>
+      <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
+        Condensed from the official DAF Pregnancy &amp; Postpartum Performance Training Guide (P3T Program, June 2025) — one representative workout for this stage, not the full multi-week progression. Per the guide's own disclaimer: not specific medical guidance; obtain clearance from a medical provider before starting or continuing.
+      </div>
+      <table class="exlist" style="margin-top:8px;">
+        <thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Load</th></tr></thead>
+        <tbody>${stage.workout.map(ex=>staticExRow(ex)).join("")}</tbody>
+      </table>
+      <div class="dnote" style="margin-top:6px;"><b>Aerobic conditioning:</b> ${stage.cardio}</div>
+      <div class="dnote">${stage.note}</div>
+
+      <div class="notes-box" style="border-left-color:var(--stamp-red);margin-top:10px;">
+        <b>Safety — Stop / Pause / PT Referral</b><br>
+        <b>STOP and contact medical provider:</b> swelling of face/hands, severe headaches, palpitations or chest pain, difficulty walking or calf pain/swelling, vaginal bleeding or excessive discharge, amniotic fluid leakage.<br>
+        <b>PAUSE and rest:</b> difficulty breathing/shortness of breath before exertion, nausea, dizzy or lightheaded, vomiting, excessive muscle soreness, fatigue, sudden sharp pain.<br>
+        <b>Ask for a PT referral:</b> pain/discomfort, incontinence, heaviness in the vagina, bulging or coning of the stomach, pelvic pressure.
+      </div>
+
+      ${isPostpartum ? `
+      <div class="notes-box" style="margin-top:10px;">
+        <b>Daily Readiness Assessment</b> — rate 1-5 each: ${PREG_READINESS_CATEGORIES.join(', ')} (1=worst, 5=best). Score 20-25: complete full workout. 15-19: lower weights, complete full workout. 10-14: cardio OR lifting only, not both. 0-9: rest day.
+      </div>` : ""}
+
+      ${(pregStage==='pp2'||pregStage==='pp3') ? `
+      <div class="notes-box" style="margin-top:10px;">
+        <b>Return to Run (R2R) Screen</b> — complete only if cleared and able to walk 30 min continuously symptom-free: ${PREG_R2R_SCREEN.join('; ')}. Any pain, leakage, heaviness, or bulging during the screen → choose non-impact cardio instead and notify medical provider.
+      </div>` : ""}
+      `;
+      })() : ""}
+
+      <h4 class="section-h">Component Status Matrix</h4>
+      <table class="matrix">
+        <thead><tr><th>Component</th><th>Status</th><th>Basis</th></tr></thead>
+        <tbody>${matrixHTML}</tbody>
+      </table>
+
+      ${restrictionList.length ? `
+      <div class="notes-box">
+        <b>Documented restrictions applied to this directive:</b>
+        <ul>${restrictionList.map(r=>`<li>${r}</li>`).join("")}</ul>
+      </div>` : ""}
+
+      <h4 class="section-h">Training Directive — ${timeline}-Week Block</h4>
+      ${phaseHTML}
+
+      <h4 class="section-h">Programming Notes</h4>
+      <div class="notes-box">
+        <ul>
+          <li>Progress volume or intensity by roughly 5-10% per week, per FITT/progressive overload principles — hold or regress if the member reports pain, not just fatigue, in the restricted area.</li>
+          <li>Form Over Speed and Intensity (FOSI): master the movement pattern before adding load or pace.</li>
+          <li>Any component marked EXEMPT is not tested and is awarded maximum points for that component per current scoring rules — training still targets it for the member's overall readiness, not for test score. Components marked MODALITY are still tested, just on the alternate exercise.</li>
+          <li>Reassess the restriction at each profile renewal date; this directive should be regenerated if the AF Form 469 changes.</li>
+          <li>Stop and seek medical attention at any sign of chest pain, dizziness, abnormal heartbeat, or other exercise warning signs.</li>
+          <li>Use the ⟳ Swap control next to any exercise to substitute another option from the same filtered pool — useful for equipment conflicts or member preference the checkboxes don't capture. Swap controls do not appear in print/PDF output.</li>
+          ${R.preg ? "<li>Pregnancy programming here is intentionally general — defer to OB and profile guidance for all specifics, especially load and heart-rate limits by trimester.</li>" : ""}
+        </ul>
+      </div>
+
+      <div class="footer-note">
+        Exercise focus tags (LE / UE / Core) and ability-level rep scaling (Level 1: 8-12 reps, Level 2: 10-15, Level 3: 15-20 for bodyweight work) follow the Warfighter's Fitness Playbook 2.0 (Feb 2026). Component scoring (Cardio 50 pts / Body Comp 20 pts / Strength 15 pts / Core 15 pts), PFRA Hold, Exercise Modality Exemption, and Adaptive Fitness Program logic follow AFMAN36-2905, 24 March 2026 (supersedes DAFMAN36-2905, 22 Apr 2022). Recommended loads are effort-based (RPE) or bodyweight, not fixed poundages, since no 1RM or baseline strength test is collected here — scale to the member's actual capacity and progress from there. Exercises are filtered by equipment selection with automatic fallback to broader options if a category would otherwise show fewer than 3 exercises. This directive is a training-programming aid generated from PFL-entered inputs; it is not an official myFitness record, does not calculate PFRA scores, and does not substitute for guidance from the servicing medical treatment facility, HAWC, or UFPM. The 2 kilometer walk is only an authorized cardio alternate if specifically stated on the member's AF Form 469 — it is not a default substitute for the run or HAMR.<br><br>${LAST_VERIFIED}
+      </div>
+    </div>
+    <button class="print-btn no-print" onclick="window.print()">Print / Save as PDF</button>
+  `;
+  window.__rx = rx;
+  return html;
+}
+
+// ---- Swap: substitute a single exercise in place, from the same filtered pool ----
+function swapExercise(dayKey, i){
+  const state = window.__swap && window.__swap[dayKey];
+  if(!state) return;
+  const pool = state.pool;
+  if(pool.length < 2) return;
+  const current = state.shown[i];
+  let startIdx = pool.findIndex(e=>e.name===current.name);
+  if(startIdx===-1) startIdx = 0;
+  let next = null;
+  for(let step=1; step<=pool.length; step++){
+    const candidate = pool[(startIdx+step)%pool.length];
+    if(!state.shown.some(e=>e.name===candidate.name)){ next = candidate; break; }
+  }
+  if(!next) next = pool[(startIdx+1)%pool.length];
+  state.shown[i] = next;
+  const p = window.__rx(next.kind, state.phaseIdx);
+  const load = state.scale ? p.load + " — reduced volume (~70%)" : p.load;
+  const nameEl = document.getElementById(`exname-${dayKey}-${i}`);
+  const srEl = document.getElementById(`exsr-${dayKey}-${i}`);
+  const loadEl = document.getElementById(`exload-${dayKey}-${i}`);
+  if(nameEl) nameEl.innerHTML = `${next.name}<span class="focustag">${next.focus||''}</span>`;
+  if(srEl) srEl.textContent = p.sr;
+  if(loadEl) loadEl.textContent = load;
+}
+
+// ---- Collect params from the main intake form ----
+function collectParamsFromDOM(instanceId){
+  const equip = {};
+  ["eq_barbell","eq_dumbbell","eq_kettlebell","eq_machine","eq_band","eq_medball","eq_sandbag","eq_sled","eq_cardio","eq_pool","eq_battleropes"].forEach(id=>{
+    const el = document.getElementById(id);
+    equip[id] = el ? el.checked : true;
+  });
+  return {
+    instanceId: instanceId || 'main',
+    firstName: document.getElementById('m_fname').value.trim(),
+    lastName: document.getElementById('m_lname').value.trim(),
+    gender: document.getElementById('gender').value,
+    age: parseInt(document.getElementById('age').value)||28,
+    height: parseInt(document.getElementById('height').value)||68,
+    weight: parseInt(document.getElementById('weight').value)||170,
+    timeline: parseInt(document.getElementById('timeline').value)||8,
+    objective: document.getElementById('objective').value,
+    ability: parseInt(document.getElementById('ability').value)||2,
+    notesRaw: document.getElementById('notes').value.trim(),
+    expiryRaw: document.getElementById('expiry').value,
+    holdStartRaw: document.getElementById('hold_start').value,
+    cardioType: document.getElementById('cardio_type').value,
+    strengthType: document.getElementById('strength_type').value,
+    coreType: document.getElementById('core_type').value,
+    lowerType: document.getElementById('lower_type').value,
+    preg: document.getElementById('r_preg').checked,
+    pregStage: document.getElementById('preg_stage').value,
+    standing: document.getElementById('r_standing').checked,
+    pfraFail: document.getElementById('r_pfra_fail').checked,
+    waist: document.getElementById('waist').value,
+    whtrDate: document.getElementById('whtr_date').value,
+    dietitianNotes: document.getElementById('dietitian_notes').value.trim(),
+    sprint2mile: document.getElementById('sprint_2mile').value.trim(),
+    sprintReassess: document.getElementById('sprint_1600m_reassess').value.trim(),
+    equip: equip
+  };
+}
+
+function generate(){
+  const params = collectParamsFromDOM('main');
+  const html = buildDirective(params);
+  document.getElementById('docwrap').innerHTML = html;
+}
+
+function addFormMemberToRoster(){
+  window.__roster = window.__roster || [];
+  const params = collectParamsFromDOM('roster'+window.__roster.length);
+  window.__roster.push(params);
+  renderRoster();
+}
+
+// ---- Roster Preview (Demo): randomized synthetic profiles only, no real data ----
+function randomInt(min, max){ return min + Math.floor(Math.random()*(max-min+1)); }
+function randomDateOffset(daysAgoMin, daysAgoMax){
+  const d = new Date();
+  d.setDate(d.getDate() - randomInt(daysAgoMin, daysAgoMax));
+  return d.toISOString().slice(0,10);
+}
+function randomParams(instanceId){
+  const gender = Math.random()<0.5 ? 'male' : 'female';
+  const objectives = ['general','retest','rtd','fip'];
+  const cardioOpts = ['none','none','none','modality','component'];
+  const strengthOpts = ['none','none','none','modality','component'];
+  const coreOpts = ['none','none','none','modality','component'];
+  const preg = gender==='female' && Math.random()<0.12;
+  const equip = {};
+  ["eq_barbell","eq_dumbbell","eq_kettlebell","eq_machine","eq_band","eq_medball","eq_sandbag","eq_sled","eq_cardio","eq_pool","eq_battleropes"].forEach(id=>{ equip[id]=true; });
+  const cardioType = preg ? 'none' : cardioOpts[randomInt(0,4)];
+  const strengthType = preg ? 'none' : strengthOpts[randomInt(0,4)];
+  const coreType = preg ? 'none' : coreOpts[randomInt(0,4)];
+  const standing = !preg && Math.random()<0.1;
+  const pfraFail = Math.random()<0.15;
+  const onHold = preg || cardioType==='component' || strengthType==='component' || coreType==='component' || standing;
+  // For on-hold synthetic members, back-fill plausible dates so the admin
+  // tracker/AMRO demo has real variety — including some past the 1-year mark.
+  const holdStartRaw = onHold ? randomDateOffset(10, 420) : "";
+  const expiryRaw = onHold ? randomDateOffset(-60, 60) : "";
+  const rHeight = randomInt(60, 76);
+  const rWeight = randomInt(130, 230);
+  // Vary waist so some demo members land above/below the 0.55 WHtR trigger.
+  const rWaist = preg ? "" : String(Math.round((rHeight * (0.42 + Math.random()*0.22)) * 2) / 2);
+  const rWhtrDate = preg ? "" : (Math.random()<0.6 ? randomDateOffset(0, 55) : "");
+  return {
+    instanceId: instanceId,
+    gender: gender,
+    age: randomInt(20, 45),
+    height: rHeight,
+    weight: rWeight,
+    timeline: [4,6,8,12][randomInt(0,3)],
+    objective: objectives[randomInt(0,3)],
+    ability: randomInt(1,3),
+    notesRaw: "",
+    expiryRaw: expiryRaw,
+    holdStartRaw: holdStartRaw,
+    cardioType: cardioType,
+    strengthType: strengthType,
+    coreType: coreType,
+    lowerType: preg ? 'none' : (['none','none','none','partial','full'][randomInt(0,4)]),
+    preg: preg,
+    pregStage: preg ? ['t1','t2','t3','pp1','pp2','pp3'][randomInt(0,5)] : 't1',
+    standing: standing,
+    pfraFail: pfraFail,
+    waist: rWaist,
+    whtrDate: rWhtrDate,
+    dietitianNotes: "",
+    sprint2mile: (cardioType==="none" && !preg) ? `${randomInt(12,19)}:${String(randomInt(0,59)).padStart(2,'0')}` : "",
+    sprintReassess: "",
+    equip: equip
+  };
+}
+
+function toggleRosterDirective(n){
+  const el = document.getElementById('roster-directive-'+n);
+  const btn = document.getElementById('roster-viewbtn-'+n);
+  if(!el) return;
+  const show = el.style.display === 'none';
+  el.style.display = show ? 'block' : 'none';
+  if(btn) btn.textContent = show ? 'Hide Directive' : 'View Directive';
+}
+
+function removeMember(i){
+  window.__roster = window.__roster || [];
+  window.__roster.splice(i, 1);
+  // Keep both roster views in sync — but only refresh docwrap if it's already
+  // showing the roster (not a single-member directive someone's mid-review of).
+  const docwrap = document.getElementById('docwrap');
+  if(docwrap && docwrap.querySelector('.roster-table')){ renderRoster(); }
+  renderAdminTab();
+}
+
+function memberLabel(i, m){
+  const name = [m && m.firstName, m && m.lastName].filter(Boolean).join(' ').trim();
+  if(name) return escapeHtml(name);
+  return i < 26 ? 'Member ' + String.fromCharCode(65+i) : 'Member ' + String.fromCharCode(65+(i%26)) + Math.floor(i/26);
+}
+
+function renderRoster(){
+  window.__roster = window.__roster || [];
+  const members = window.__roster;
+  if(members.length === 0){
+    document.getElementById('docwrap').innerHTML = `
+      <div class="empty-state">
+        <div class="mark">⌁</div>
+        <h3>Roster is empty</h3>
+        <p>Use "Reset: Generate Randomized Roster" for 6 fully random synthetic members, or add members one at a time with specific fields pinned.</p>
+      </div>`;
+    return;
+  }
+  const rows = members.map((m,i)=>{
+    const R = { run: m.cardioType==='component', upper: m.strengthType==='component', core: m.coreType==='component', standing: m.standing, preg: m.preg };
+    const onHold = R.run || R.upper || R.core || R.standing || R.preg;
+    const restr = [];
+    if(m.cardioType!=='none') restr.push('Cardio:'+m.cardioType);
+    if(m.strengthType!=='none') restr.push('Strength:'+m.strengthType);
+    if(m.coreType!=='none') restr.push('Core:'+m.coreType);
+    if(m.lowerType && m.lowerType!=='none') restr.push('LE:'+m.lowerType);
+    if(m.preg) restr.push('Pregnancy');
+    if(m.standing) restr.push('Standing');
+    m.instanceId = 'roster'+i;
+    const directiveHtml = buildDirective(m);
+    return `
+      <tr>
+        <td>${memberLabel(i, m)}</td>
+        <td>${m.gender==='male'?'M':'F'}</td>
+        <td>${m.age}</td>
+        <td>L${m.ability}</td>
+        <td>${onHold ? '<span class="stamp exempt">HOLD</span>' : '<span class="stamp tested">READY</span>'}</td>
+        <td>${restr.length ? restr.join(', ') : 'None'}</td>
+        <td><button type="button" class="view-btn" id="roster-viewbtn-${i}" onclick="toggleRosterDirective(${i})">View Directive</button> <button type="button" class="view-btn" style="background:var(--stamp-red);" onclick="removeMember(${i})">Remove</button></td>
+      </tr>
+      <tr><td colspan="7" style="padding:0;border-bottom:none;">
+        <div id="roster-directive-${i}" class="roster-directive" style="display:none;">${directiveHtml}</div>
+      </td></tr>
+    `;
+  }).join("");
+
+  document.getElementById('docwrap').innerHTML = `
+    <div class="paper">
+      <div class="doc-head">
+        <div><div class="title">Roster Preview — Demo</div></div>
+        <div class="doc-id">SYNTHETIC DATA ONLY<br>${members.length} PROFILE${members.length===1?'':'S'}</div>
+      </div>
+      <div class="roster-note">
+        <b>Demo only.</b> These are synthetic profiles — randomly generated, hand-built with specific fields pinned, or sent from the main intake form. Any name shown is a demo label the user typed in, not a verified identity — never use a real member's name here. Not connected to any actual roster or PII. This previews what a multi-member roster view could look like; a real version would need its own Privacy Impact Assessment and approved hosting before touching actual member data.
+      </div>
+      <table class="roster-table">
+        <thead><tr><th>Member</th><th>Sex</th><th>Age</th><th>Ability</th><th>Status</th><th>Exemptions</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ---- Run Builder (goal-based cardio progression) ----
+// Reuses the identical global sprint-file engine (parseMinSec, formatMinSec,
+// SPRINT_REF_2MILE/1MILE, SPRINT_WORKOUTS) the Directive Builder's sprint file
+// uses, so the two can never give conflicting pacing advice for the same member.
+// Instead of scaling off a single current-state baseline, this interpolates a
+// target time for each phase between the entered current result and the goal.
+const rbTestSelect = document.getElementById('rb_test');
+if(rbTestSelect) rbTestSelect.addEventListener('change', function(){
+  document.getElementById('rb_run_fields').style.display = this.value==='run' ? '' : 'none';
+  document.getElementById('rb_hamr_fields').style.display = this.value==='hamr' ? '' : 'none';
+});
+
+function computeGoalBasedSprintDay(phaseIdx, totalPhases, currentSec, goalSec){
+  const workoutIdx = totalPhases>1 ? Math.min(7, Math.round((phaseIdx/(totalPhases-1))*7)) : 0;
+  const t = totalPhases>1 ? phaseIdx/(totalPhases-1) : 1;
+  const targetSec = currentSec + (goalSec - currentSec) * t; // interpolate toward goal across the block
+  const usesReassess = workoutIdx >= 4;
+  const ref = usesReassess ? SPRINT_REF_1MILE : SPRINT_REF_2MILE;
+  // For post-reassessment workouts, estimate a 1-mile-equivalent target proportionally
+  // from the interpolated 2-mile target — same fallback method as the Directive Builder.
+  const effectiveTarget = usesReassess ? targetSec * (SPRINT_REF_1MILE/SPRINT_REF_2MILE) : targetSec;
+  const ratio = effectiveTarget / ref;
+  return {
+    workoutNum: workoutIdx+1,
+    targetTime: formatMinSec(targetSec),
+    rows: SPRINT_WORKOUTS[workoutIdx].map(r=>({
+      name: r.name,
+      sr: `Work ${formatMinSec(r.work*ratio)}`,
+      load: `Rest ${r.rest!=null?formatMinSec(r.rest*ratio):'n/a'}${r.setRest!=null?`, Set Rest ${formatMinSec(r.setRest*ratio)}`:''}`
+    }))
+  };
+}
+
+function computeHamrProgression(phaseIdx, totalPhases, currentShuttles, goalShuttles){
+  const t = totalPhases>1 ? phaseIdx/(totalPhases-1) : 1;
+  const target = Math.round(currentShuttles + (goalShuttles - currentShuttles) * t);
+  const rounds = Math.min(8, Math.max(3, Math.round(target/9)));
+  const perRound = Math.round(target/rounds);
+  return {
+    target,
+    rows: [{
+      name: `Shuttle Ladder — target ${target} shuttles`,
+      sr: `${rounds} rounds x ~${perRound} shuttles`,
+      load: "20m shuttles, 60-90s rest between rounds, near-test-pace effort"
+    }]
+  };
+}
+
+function buildRunPlan(){
+  const test = document.getElementById('rb_test').value;
+  const weeks = parseInt(document.getElementById('rb_weeks').value)||8;
+  const phases = weeks>=8 ? 3 : 2;
+  const out = document.getElementById('runbuilder-docwrap');
+
+  let bodyRows = "";
+  let headerNote = "";
+  let valid = true;
+
+  if(test==='run'){
+    const currentSec = parseMinSec(document.getElementById('rb_current_time').value);
+    const goalSec = parseMinSec(document.getElementById('rb_goal_time').value);
+    if(!currentSec || !goalSec){
+      valid = false;
+    } else {
+      headerNote = `2.0-Mile Run — Current ${formatMinSec(currentSec)} → Goal ${formatMinSec(goalSec)} over ${weeks} weeks`;
+      for(let i=0;i<phases;i++){
+        const sd = computeGoalBasedSprintDay(i, phases, currentSec, goalSec);
+        bodyRows += `
+        <div class="phase">
+          <div class="phase-head"><span class="name">Phase ${i+1}</span><span class="weeks">Target this phase: ${sd.targetTime} · Workout ${sd.workoutNum} of 8</span></div>
+          <div class="phase-body"><div class="day">
+            <table class="exlist"><thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th></tr></thead>
+              <tbody>${sd.rows.map(r=>`<tr><td class="exname">${r.name}</td><td class="exsr">${r.sr}</td><td class="exload">${r.load}</td></tr>`).join("")}</tbody>
+            </table>
+          </div></div>
+        </div>`;
+      }
+    }
+  } else {
+    const currentShuttles = parseInt(document.getElementById('rb_current_shuttles').value);
+    const goalShuttles = parseInt(document.getElementById('rb_goal_shuttles').value);
+    if(!currentShuttles || !goalShuttles){
+      valid = false;
+    } else {
+      headerNote = `20m HAMR — Current ${currentShuttles} shuttles → Goal ${goalShuttles} shuttles over ${weeks} weeks`;
+      for(let i=0;i<phases;i++){
+        const hp = computeHamrProgression(i, phases, currentShuttles, goalShuttles);
+        bodyRows += `
+        <div class="phase">
+          <div class="phase-head"><span class="name">Phase ${i+1}</span><span class="weeks">Target this phase: ${hp.target} shuttles</span></div>
+          <div class="phase-body"><div class="day">
+            <table class="exlist"><thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th></tr></thead>
+              <tbody>${hp.rows.map(r=>`<tr><td class="exname">${r.name}</td><td class="exsr">${r.sr}</td><td class="exload">${r.load}</td></tr>`).join("")}</tbody>
+            </table>
+          </div></div>
+        </div>`;
+      }
+    }
+  }
+
+  if(!valid){
+    out.innerHTML = `<div class="empty-state"><div class="mark">⌁</div><h3>Missing input</h3><p>Enter both a current result and a goal in the correct mm:ss (or shuttle count) format before building.</p></div>`;
+    return;
+  }
+
+  out.innerHTML = `
+    <div class="paper">
+      <div class="doc-head">
+        <div><div class="title">Run Builder Plan</div></div>
+        <div class="doc-id">GOAL-BASED PROGRESSION<br>${weeks}-WEEK BLOCK</div>
+      </div>
+      <div class="memo-line"><b>${headerNote}</b></div>
+      <div class="footer-note" style="margin-top:10px;">
+        ${test==='run' ? 'Uses the same verified sprint-file pace-scaling engine as the Directive Builder — interpolated between current and goal across the block, instead of scaled off current state alone.' : 'HAMR progression is a general HIIT shuttle-ladder construction, not sourced from an official HAMR-specific program — treat as a reasonable starting structure.'}
+      </div>
+      ${bodyRows}
+    </div>
+  `;
+}
+
+function generateRoster(){
+  const N = 6;
+  window.__roster = [];
+  for(let i=0;i<N;i++){ window.__roster.push(randomParams('roster'+i)); }
+  renderRoster();
+}
+
+function clearRoster(){
+  window.__roster = [];
+  renderRoster();
+}
+
+function toggleChecklist(i){
+  const el = document.getElementById('admin-checklist-'+i);
+  if(!el) return;
+  el.style.display = el.style.display==='none' ? 'block' : 'none';
+}
+
+function toggleAdminDirective(i){
+  const el = document.getElementById('admin-directive-'+i);
+  const btn = document.getElementById('admin-viewbtn-'+i);
+  if(!el) return;
+  const show = el.style.display === 'none';
+  el.style.display = show ? 'block' : 'none';
+  if(btn) btn.textContent = show ? 'Hide Directive' : 'View Directive';
+}
+
+// ---- Roster save/load (JSON file, client-side only — no server round trip) ----
+function exportRosterJSON(){
+  const members = window.__roster || [];
+  const json = JSON.stringify(members, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'roster.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// Fills in any missing/invalid fields with safe defaults so a hand-edited or
+// partial JSON file can't crash rendering — never trust an imported file's shape.
+function normalizeMember(raw, i){
+  raw = raw && typeof raw === 'object' ? raw : {};
+  const equip = {};
+  ["eq_barbell","eq_dumbbell","eq_kettlebell","eq_machine","eq_band","eq_medball","eq_sandbag","eq_sled","eq_cardio","eq_pool","eq_battleropes"].forEach(id=>{
+    equip[id] = raw.equip && typeof raw.equip[id] !== 'undefined' ? !!raw.equip[id] : true;
+  });
+  const validType = v => ['none','modality','component'].includes(v) ? v : 'none';
+  return {
+    instanceId: 'roster'+i,
+    firstName: typeof raw.firstName === 'string' ? raw.firstName.slice(0,60) : '',
+    lastName: typeof raw.lastName === 'string' ? raw.lastName.slice(0,60) : '',
+    gender: raw.gender==='female' ? 'female' : 'male',
+    age: clamp(parseInt(raw.age)||28, 17, 65),
+    height: clamp(parseInt(raw.height)||68, 48, 84),
+    weight: clamp(parseInt(raw.weight)||170, 80, 400),
+    timeline: [4,6,8,12].includes(parseInt(raw.timeline)) ? parseInt(raw.timeline) : 8,
+    objective: ['general','retest','rtd','fip'].includes(raw.objective) ? raw.objective : 'general',
+    ability: [1,2,3].includes(parseInt(raw.ability)) ? parseInt(raw.ability) : 2,
+    notesRaw: typeof raw.notesRaw === 'string' ? raw.notesRaw.slice(0,500) : '',
+    expiryRaw: typeof raw.expiryRaw === 'string' ? raw.expiryRaw : '',
+    holdStartRaw: typeof raw.holdStartRaw === 'string' ? raw.holdStartRaw : '',
+    cardioType: validType(raw.cardioType),
+    strengthType: validType(raw.strengthType),
+    coreType: validType(raw.coreType),
+    lowerType: ['none','partial','full'].includes(raw.lowerType) ? raw.lowerType : 'none',
+    preg: !!raw.preg,
+    pregStage: ['t1','t2','t3','pp1','pp2','pp3'].includes(raw.pregStage) ? raw.pregStage : 't1',
+    standing: !!raw.standing,
+    pfraFail: !!raw.pfraFail,
+    waist: typeof raw.waist === 'string' || typeof raw.waist === 'number' ? String(raw.waist) : '',
+    whtrDate: typeof raw.whtrDate === 'string' ? raw.whtrDate : '',
+    dietitianNotes: typeof raw.dietitianNotes === 'string' ? raw.dietitianNotes.slice(0,1000) : '',
+    sprint2mile: typeof raw.sprint2mile === 'string' ? raw.sprint2mile.slice(0,10) : '',
+    sprintReassess: typeof raw.sprintReassess === 'string' ? raw.sprintReassess.slice(0,10) : '',
+    equip: equip
+  };
+}
+
+function importRosterJSON(event){
+  const file = event.target.files && event.target.files[0];
+  const statusEl = document.getElementById('roster-import-status');
+  if(!file){ return; }
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const parsed = JSON.parse(e.target.result);
+      if(!Array.isArray(parsed)) throw new Error('File does not contain a roster array');
+      window.__roster = parsed.map((m,i)=>normalizeMember(m,i));
+      renderRoster();
+      renderAdminTab();
+      if(statusEl){ statusEl.textContent = `Loaded ${window.__roster.length} member(s) from file.`; statusEl.style.color = 'var(--stamp-green)'; }
+    } catch(err){
+      if(statusEl){ statusEl.textContent = 'Could not load that file — not a valid roster export. Nothing was changed.'; statusEl.style.color = 'var(--stamp-red)'; }
+    }
+    event.target.value = ''; // allow re-importing the same filename later
+  };
+  reader.onerror = function(){
+    if(statusEl){ statusEl.textContent = 'Could not read that file.'; statusEl.style.color = 'var(--stamp-red)'; }
+  };
+  reader.readAsText(file);
+}
+
+function exportRosterCSV(){
+  const members = window.__roster || [];
+  if(members.length===0){ return; }
+  const header = ["Member","Sex","Age","Ability","Status","Cardio","Strength","Core","Lower","Pregnancy","Standing","AF Form 469 Expiration","PFRA Hold Start","Next PFRA Due","Days on Hold","AMRO Flag"];
+  const rows = members.map((m,i)=>{
+    const R = { run: m.cardioType==='component', upper: m.strengthType==='component', core: m.coreType==='component', standing: m.standing, preg: m.preg };
+    const onHold = R.run || R.upper || R.core || R.standing || R.preg;
+    const recond = computeReconditioning(m.expiryRaw, onHold);
+    const amro = computeAmroFlag(m.holdStartRaw, onHold, m.preg);
+    const name = [m.firstName, m.lastName].filter(Boolean).join(' ') || memberLabel(i, m);
+    return [
+      name, m.gender==='male'?'M':'F', m.age, 'L'+m.ability, onHold?'HOLD':'READY',
+      m.cardioType, m.strengthType, m.coreType, m.lowerType||'none', m.preg?'Y':'N', m.standing?'Y':'N',
+      m.expiryRaw||'', m.holdStartRaw||'', recond.dueDate ? recond.dueDate.toLocaleDateString('en-US',{year:'numeric',month:'short'}) : '',
+      amro.days!==null ? amro.days : '', amro.exempt ? 'N/A' : (amro.flagged?'YES':'no')
+    ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',');
+  });
+  const csv = [header.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'roster-summary.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function renderAdminTab(){
+  const members = window.__roster || [];
+
+  const trackerRows = members.map((m,i)=>{
+    const R = { run: m.cardioType==='component', upper: m.strengthType==='component', core: m.coreType==='component', standing: m.standing, preg: m.preg };
+    const onHold = R.run || R.upper || R.core || R.standing || R.preg;
+    const recond = computeReconditioning(m.expiryRaw, onHold);
+    const amro = computeAmroFlag(m.holdStartRaw, onHold, m.preg);
+    const name = escapeHtml([m.firstName, m.lastName].filter(Boolean).join(' ')) || memberLabel(i, m);
+    const checklist = buildChecklist(m);
+    m.instanceId = 'admin'+i;
+    const directiveHtml = buildDirective(m);
+    let dueCell = onHold ? (recond.dueDate ? recond.dueDate.toLocaleDateString('en-US',{year:'numeric',month:'short'}) : '<span class="flag-warn">Needs 469 expiration</span>') : 'Standard cycle';
+    let amroCell = amro.days===null ? '—' : amro.exempt ? `<span class="flag-ok">N/A</span>` : amro.flagged ? `<span class="flag-overdue">${amro.days}d — REFER</span>` : (amro.days>=300 ? `<span class="flag-warn">${amro.days}d</span>` : `<span class="flag-ok">${amro.days}d</span>`);
+    return `
+      <tr>
+        <td>${name}</td>
+        <td>${onHold ? '<span class="stamp exempt">HOLD</span>' : '<span class="stamp tested">READY</span>'}</td>
+        <td>${dueCell}</td>
+        <td>${amroCell}</td>
+        <td>
+          <button type="button" class="view-btn" onclick="toggleChecklist(${i})">Checklist</button>
+          <button type="button" class="view-btn" id="admin-viewbtn-${i}" onclick="toggleAdminDirective(${i})">View Directive</button>
+          <button type="button" class="view-btn" style="background:var(--stamp-red);" onclick="removeMember(${i})">Remove</button>
+        </td>
+      </tr>
+      <tr><td colspan="5" style="padding:0;border-bottom:none;">
+        <div id="admin-checklist-${i}" style="display:none;padding:8px 4px 14px 4px;">
+          <ul class="checklist">${checklist.map(c=>`<li><label onchange="this.classList.toggle('done', this.querySelector('input').checked)"><input type="checkbox"><span>${c.t}<span class="cite">(${c.c})</span></span></label></li>`).join("")}</ul>
+        </div>
+        <div id="admin-directive-${i}" class="roster-directive" style="display:none;">${directiveHtml}</div>
+      </td></tr>
+    `;
+  }).join("");
+
+  const rosterSection = members.length ? `
+    <div class="gloss-cat">Roster Tracker</div>
+    <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
+      Pulled live from whatever is currently in Roster Preview. AMRO flag uses "Date Placed on PFRA Hold" if entered per member; Next PFRA Due uses "AF Form 469 Expiration." Neither is required to generate a directive, but both are needed here for accurate tracking.
+    </div>
+    <table class="roster-table">
+      <thead><tr><th>Member</th><th>Status</th><th>Next PFRA Due</th><th>Days on Hold (AMRO ≥365)</th><th></th></tr></thead>
+      <tbody>${trackerRows}</tbody>
+    </table>
+    <div style="margin-top:14px;">
+      <button type="button" class="admin-btn no-print" onclick="exportRosterCSV()">Export Roster CSV</button>
+      <button type="button" class="admin-btn secondary no-print" onclick="window.print()">Print This Page</button>
+    </div>
+  ` : `
+    <div class="gloss-cat">Roster Tracker</div>
+    <p style="font-size:13px;color:var(--ink-soft);">No members in the roster yet. Add one from the Directive Builder tab (fill in the form, click "Add This Profile to Roster") or generate a randomized demo roster there first.</p>
+  `;
+
+  document.getElementById('admin-content').innerHTML = `
+    <div class="paper">
+      <div class="doc-head">
+        <div><div class="title">Administrative</div></div>
+        <div class="doc-id">REF AFMAN36-2905<br>PFL / MFL / UFPM REFERENCE</div>
+      </div>
+
+      ${rosterSection}
+
+      <div class="gloss-cat">PFRA Scoring Charts — Condensed Reference</div>
+      <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
+        Condensed to 3 representative age bands (Under 25 / 40-44 / 60+) per component, showing the maximum-points threshold only. This is a quick sanity-check reference, not a scoring tool — use myFitness or the full official chart for an actual member's score at their exact age.
+      </div>
+
+      <table class="gloss-table">
+        <thead><tr><th>Component (max pts)</th><th>Under 25</th><th>40-44</th><th>60 and Over</th></tr></thead>
+        <tbody>
+          <tr><td class="term">Push-Up (15.0)</td><td>M ≥67 · F ≥50</td><td>M ≥52 · F ≥39</td><td>M ≥38 · F ≥28</td></tr>
+          <tr><td class="term">HRPU (15.0)</td><td>M ≥52 · F ≥42</td><td>M ≥44 · F ≥34</td><td>M ≥36 · F ≥26</td></tr>
+          <tr><td class="term">Sit-Up (15.0)</td><td>M ≥58 · F ≥54</td><td>M ≥50 · F ≥41</td><td>M ≥42 · F ≥31</td></tr>
+          <tr><td class="term">CLRC (15.0)</td><td>M ≥60 · F ≥58</td><td>M ≥52 · F ≥50</td><td>M ≥44 · F ≥42</td></tr>
+          <tr><td class="term">Forearm Plank (15.0)</td><td>M ≥3:40 · F ≥3:35</td><td>M ≥3:20 · F ≥3:15</td><td>M ≥3:00 · F ≥2:55</td></tr>
+          <tr><td class="term">2.0-Mile Run (50.0)</td><td>M ≤13:25 · F ≤15:30</td><td>M ≤14:05 · F ≤16:45</td><td>M ≤16:58 · F ≤18:20</td></tr>
+          <tr><td class="term">20m HAMR (50.0)</td><td>M ≥87 · F ≥68</td><td>M ≥81 · F ≥59</td><td>M ≥65 · F ≥50</td></tr>
+        </tbody>
+      </table>
+
+      <div class="footer-note" style="margin-top:10px;">WHtR is not age/sex-dependent — the same ratio thresholds apply to every member: ≤0.49 = 20.0 pts (Low Risk) · 0.55 = 12.5 pts · ≥0.60 = 0 pts (High Risk).</div>
+      <div class="footer-note" style="margin-top:6px;">2km Walk is a pass/fail max-time standard (not point-scored), only authorized as a cardio alternate when specifically stated on AF Form 469: Male &lt;30 16:16, 40-49 16:23, 60+ 16:58 · Female &lt;30 17:22, 40-49 17:49, 60+ 18:53.</div>
+
+      <div class="gloss-cat">Environmental &amp; Safety — Quick Reference</div>
+      <div class="notes-box">
+        <ul>
+          <li><b>Unique circumstances (para 4.4.2):</b> Commanders should suspend PFRAs for AQI &gt;100 (check <span style="font-family:'IBM Plex Mono',monospace;">airnow.gov</span>), wildfires, natural disasters, or pandemic conditions. New due months are established for members who were due during the suspension.</li>
+          <li><b>Climate waiver (para 4.4.1):</b> During continuous extreme climate conditions, Wing/GSU/Detachment commanders may waive the outdoor cardio component only — not body composition, strength, or core — if no adequate indoor facility exists. When active, members test the 20m HAMR indoors if a certified course is available.</li>
+          <li><b>Acclimatization (Playbook 2.0):</b> Allow 2-4 weeks to acclimatize to a new heat or altitude environment before pushing intensity; scale back duration/intensity for the first 5-7 days.</li>
+          <li><b>Warning signs:</b> Stop and seek medical attention immediately for chest pain, dizziness, abnormal heartbeat, or other exercise distress signals.</li>
+        </ul>
+        <div class="footer-note" style="margin-top:10px;padding-top:10px;">
+          This tool has not independently verified specific WBGT/heat-category temperature thresholds — those live in DAFI 48-151 and your installation safety office, not AFMAN36-2905 itself. Pull current flag conditions from your installation before an outdoor assessment rather than relying on any number here.
+        </div>
+      </div>
+
+      <div class="gloss-cat">Role Reference</div>
+      <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
+        Condensed from the actual Chapter 2 body text (verified, not just paragraph headings). Each summary trims a longer list of duties down to what's most relevant at the unit level — read the cited paragraph directly for the complete, authoritative text before treating anything here as final.
+      </div>
+      <table class="gloss-table role-table">
+        <thead><tr><th>Role</th><th>Summary</th><th>Para</th></tr></thead>
+        <tbody>
+          <tr><td class="term">Installation Commander</td><td>Oversees the installation PFRP, decides whether the installation conducts mass unit testing, approves and certifies cardiorespiratory assessment courses/tracks, and resources the FSS/FAC.</td><td class="src">2.14</td></tr>
+          <tr><td class="term">Wing Commander (or equiv.)</td><td>Sets local duty-day physical conditioning policy, oversees the PFRA appeals process, and decides whether the wing conducts unit testing.</td><td class="src">2.15</td></tr>
+          <tr><td class="term">Fitness Information Manager (FIM)</td><td>Appointed by the FSS Commander; manages myFitness system access and provisions FAC/UFAC/UFPM/Commander accounts.</td><td class="src">2.20</td></tr>
+          <tr><td class="term">Master Fitness Leader (MFL)</td><td>Installation-level exercise-science specialist; designs and reports the comprehensive fitness, adaptive, and reconditioning programs; must maintain a PFRA above 85.</td><td class="src">2.23</td></tr>
+          <tr><td class="term">Fitness Assessment Cell (FAC) Manager</td><td>Oversees the installation FAC, trains UFACs/UFPMs/PFRA Administrators/PFLs, and ensures PFRA scores are entered into myFitness within 5 duty days.</td><td class="src">2.24</td></tr>
+          <tr><td class="term">Unit Commander/Director</td><td>Appoints the UFPM, establishes the unit's PFRP, enrolls medically exempt members into an AFP, reviews anyone on PFRA Hold \u22651 year for AMRO Board referral, and makes retention/discharge recommendations.</td><td class="src">2.26</td></tr>
+          <tr><td class="term">Unit Fitness Assessment Cell (UFAC)</td><td>Administers PFRAs for the unit and enters scores into myFitness within 5 duty days.</td><td class="src">2.27</td></tr>
+          <tr><td class="term">Unit Fitness Program Manager (UFPM)</td><td>Validates each member's AF Form 469 and screening questionnaire, sets PFRA due dates, enrolls members on PFRA Hold into a mandatory AFP, and notifies the commander at the 1-year Hold mark.</td><td class="src">2.28</td></tr>
+          <tr><td class="term">Peer Fitness Leader (PFL)</td><td>Leads unit physical conditioning and reports to the UFPM; must maintain a PFRA of 80+ or the appointment is voided for 30 days.</td><td class="src">2.29</td></tr>
+          <tr><td class="term">Member</td><td>Responsible for their own year-round fitness, seeking medical evaluation when a condition may affect the PFRA, and managing their own scheduling.</td><td class="src">2.30</td></tr>
+        </tbody>
+      </table>
+      <div class="footer-note">
+        Role text verified against AFMAN36-2905 (24 Mar 2026) Chapter 2 body text as of 20 Jul 2026.
+      </div>
+    </div>
+  `;
+}
+
+</script>
+
+</body>
+</html>

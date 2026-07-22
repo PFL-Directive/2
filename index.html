@@ -449,6 +449,11 @@
     background:var(--amber);color:#1B1F26;border:none;padding:6px 10px;font-family:'IBM Plex Mono',monospace;
     font-size:10.5px;font-weight:700;text-transform:uppercase;cursor:pointer;border-radius:2px;
   }
+  .roster-table .view-btn.subtle{
+    background:transparent;color:var(--ink-soft);border:1px solid var(--panel-line);font-weight:600;
+  }
+  .roster-table .action-group{display:flex;flex-wrap:wrap;gap:5px;align-items:center;}
+  .roster-table .action-divider{width:1px;align-self:stretch;background:var(--panel-line);margin:0 3px;min-height:22px;}
   .roster-directive{margin-top:14px;padding-top:14px;border-top:2px dashed rgba(32,36,31,0.3);}
   .roster-note{
     background:rgba(200,121,31,0.08);border-left:3px solid var(--amber);padding:10px 12px;
@@ -536,6 +541,7 @@
     font-weight:700;font-size:12px;letter-spacing:0.04em;text-transform:uppercase;cursor:pointer;border-radius:2px;margin-right:8px;
   }
   .admin-btn.secondary{background:transparent;border:1px solid var(--ink-soft);color:var(--ink-soft);}
+  .roster-btn.secondary{background:transparent;border:1px solid var(--ink-soft);color:var(--ink-soft);}
 
   .print-btn{
     display:block;
@@ -577,7 +583,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool</div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v1.2</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -596,6 +602,7 @@
     <div class="sub">Enter no names or personal identifiers — profile-only</div>
 
     <form id="intakeForm" onsubmit="generate(); return false;">
+    <div id="edit-mode-banner" style="display:none;background:rgba(200,121,31,0.12);border:1px solid var(--amber);border-radius:2px;padding:8px 10px;margin-bottom:12px;font-size:12px;"></div>
     <div class="field">
       <label for="m_rank">Rank (demo label only, optional)</label>
       <select id="m_rank">
@@ -829,7 +836,8 @@
     </div>
 
     <button type="submit" class="genbtn">Generate Fitness Directive</button>
-    <button type="button" class="roster-btn" style="margin-top:8px;" onclick="addFormMemberToRoster()">Add This Profile to Roster (Demo)</button>
+    <button type="button" id="add-to-roster-btn" class="roster-btn" style="margin-top:8px;" onclick="addFormMemberToRoster()">Add This Profile to Roster (Demo)</button>
+    <button type="button" id="cancel-edit-btn" class="roster-btn secondary" style="display:none;margin-top:8px;" onclick="cancelEdit()">Cancel Edit</button>
     </form>
 
     <div class="roster-section">
@@ -2458,8 +2466,82 @@ function generate(){
   document.getElementById('docwrap').innerHTML = html;
 }
 
+window.__editingIndex = null;
+
+function editMember(i){
+  const m = (window.__roster||[])[i];
+  if(!m) return;
+  document.getElementById('m_rank').value = m.memberRank || '';
+  document.getElementById('m_fname').value = m.firstName || '';
+  document.getElementById('m_lname').value = m.lastName || '';
+  document.getElementById('gender').value = m.gender || 'male';
+  document.getElementById('age').value = m.age || 28;
+  document.getElementById('height').value = m.height || 68;
+  document.getElementById('weight').value = m.weight || 170;
+  document.getElementById('timeline').value = m.timeline || 8;
+  document.getElementById('objective').value = m.objective || 'general';
+  document.getElementById('ability').value = m.ability || 2;
+  document.getElementById('notes').value = m.notesRaw || '';
+  document.getElementById('expiry').value = m.expiryRaw || '';
+  document.getElementById('hold_start').value = m.holdStartRaw || '';
+  document.getElementById('cardio_type').value = m.cardioType || 'none';
+  document.getElementById('strength_type').value = m.strengthType || 'none';
+  document.getElementById('core_type').value = m.coreType || 'none';
+  document.getElementById('lower_type').value = m.lowerType || 'none';
+  document.getElementById('r_preg').checked = !!m.preg;
+  document.getElementById('preg_stage').value = m.pregStage || 't1';
+  document.getElementById('r_standing').checked = !!m.standing;
+  document.getElementById('r_pfra_fail').checked = !!m.pfraFail;
+  document.getElementById('waist').value = m.waist || '';
+  document.getElementById('whtr_date').value = m.whtrDate || '';
+  document.getElementById('dietitian_notes').value = m.dietitianNotes || '';
+  document.getElementById('sprint_2mile').value = m.sprint2mile || '';
+  document.getElementById('sprint_2mile_reassess').value = m.sprintReassess || '';
+  ["eq_barbell","eq_dumbbell","eq_kettlebell","eq_machine","eq_band","eq_medball","eq_sandbag","eq_sled","eq_cardio","eq_pool","eq_battleropes"].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.checked = m.equip ? (m.equip[id] !== false) : true;
+  });
+  window.__editingIndex = i;
+  showTab('builder');
+  updateEditBanner();
+}
+
+function cancelEdit(){
+  window.__editingIndex = null;
+  updateEditBanner();
+}
+
+function updateEditBanner(){
+  const banner = document.getElementById('edit-mode-banner');
+  const addBtn = document.getElementById('add-to-roster-btn');
+  const cancelBtn = document.getElementById('cancel-edit-btn');
+  if(!banner || !addBtn || !cancelBtn) return;
+  if(window.__editingIndex !== null){
+    banner.style.display = '';
+    banner.textContent = 'Editing an existing roster member — saving will update this member in place, keeping their progress log and PFL assignment intact.';
+    addBtn.textContent = 'Update Member';
+    cancelBtn.style.display = '';
+  } else {
+    banner.style.display = 'none';
+    addBtn.textContent = 'Add This Profile to Roster (Demo)';
+    cancelBtn.style.display = 'none';
+  }
+}
+
 function addFormMemberToRoster(){
   window.__roster = window.__roster || [];
+  if(window.__editingIndex !== null && window.__roster[window.__editingIndex]){
+    const idx = window.__editingIndex;
+    const existing = window.__roster[idx];
+    const params = collectParamsFromDOM(existing.instanceId);
+    params.assignedPflId = existing.assignedPflId;
+    params.progressLog = existing.progressLog;
+    window.__roster[idx] = params;
+    window.__editingIndex = null;
+    updateEditBanner();
+    renderRoster();
+    return;
+  }
   const params = collectParamsFromDOM('roster'+window.__roster.length);
   params.assignedPflId = null;
   params.progressLog = [];
@@ -2570,13 +2652,38 @@ function toggleRosterDirective(n){
 
 function removeMember(i){
   window.__roster = window.__roster || [];
+  const m = window.__roster[i];
+  if(!m) return;
+  const label = memberLabel(i, m);
+  const hasHistory = m.progressLog && m.progressLog.length > 0;
+  const warning = hasHistory
+    ? `Remove ${label} from the roster? This permanently deletes their progress log (${m.progressLog.length} entr${m.progressLog.length===1?'y':'ies'}) and PFL assignment. This cannot be undone.`
+    : `Remove ${label} from the roster? This cannot be undone.`;
+  if(!confirm(warning)) return;
   window.__roster.splice(i, 1);
+  if(window.__editingIndex === i){
+    window.__editingIndex = null;
+    updateEditBanner();
+  } else if(window.__editingIndex !== null && window.__editingIndex > i){
+    window.__editingIndex -= 1;
+  }
   // Keep both roster views in sync — but only refresh docwrap if it's already
   // showing the roster (not a single-member directive someone's mid-review of).
   const docwrap = document.getElementById('docwrap');
   if(docwrap && docwrap.querySelector('.roster-table')){ renderRoster(); }
   renderAdminTab();
 }
+
+// Small inline SVG icons for the per-member action buttons — no external font
+// or CDN dependency, uses currentColor so they inherit whichever button style
+// (subtle or solid) they're placed in automatically.
+const ACTION_ICONS = {
+  checklist: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" style="vertical-align:-2px;margin-right:4px;"><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 8.2l2 2 4.5-4.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  directive: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" style="vertical-align:-2px;margin-right:4px;"><path d="M4 1.5h6l3 3v10a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-13Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 8h4M6 10.5h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`,
+  progress: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" style="vertical-align:-2px;margin-right:4px;"><path d="M2 13V3M2 13h12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M4 10l3-3 2.5 2L13 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  edit: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" style="vertical-align:-2px;margin-right:4px;"><path d="M11 2.5l2.5 2.5L5 13.5H2.5V11L11 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+  remove: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" style="vertical-align:-2px;margin-right:4px;"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`
+};
 
 function memberLabel(i, m){
   const name = [m && m.memberRank, m && m.firstName, m && m.lastName].filter(Boolean).join(' ').trim();
@@ -2616,7 +2723,14 @@ function renderRoster(){
         <td>L${m.ability}</td>
         <td>${onHold ? '<span class="stamp exempt">HOLD</span>' : '<span class="stamp tested">READY</span>'}</td>
         <td>${restr.length ? restr.join(', ') : 'None'}</td>
-        <td><button type="button" class="view-btn" id="roster-viewbtn-${i}" onclick="toggleRosterDirective(${i})">View Directive</button> <button type="button" class="view-btn" style="background:var(--stamp-red);" onclick="removeMember(${i})">Remove</button></td>
+        <td>
+          <div class="action-group">
+            <button type="button" class="view-btn subtle" id="roster-viewbtn-${i}" onclick="toggleRosterDirective(${i})">${ACTION_ICONS.directive}View Directive</button>
+            <span class="action-divider"></span>
+            <button type="button" class="view-btn" onclick="editMember(${i})">${ACTION_ICONS.edit}Edit</button>
+            <button type="button" class="view-btn" style="background:var(--stamp-red);" onclick="removeMember(${i})">${ACTION_ICONS.remove}Remove</button>
+          </div>
+        </td>
       </tr>
       <tr><td colspan="7" style="padding:0;border-bottom:none;">
         <div id="roster-directive-${i}" class="roster-directive" style="display:none;">${directiveHtml}</div>
@@ -3000,10 +3114,14 @@ function renderAdminTab(){
         <td>${amroCell}</td>
         <td>${pflCell}</td>
         <td>
-          <button type="button" class="view-btn" onclick="toggleChecklist(${i})">Checklist</button>
-          <button type="button" class="view-btn" id="admin-viewbtn-${i}" onclick="toggleAdminDirective(${i})">View Directive</button>
-          <button type="button" class="view-btn" onclick="toggleProgress(${i})">Progress</button>
-          <button type="button" class="view-btn" style="background:var(--stamp-red);" onclick="removeMember(${i})">Remove</button>
+          <div class="action-group">
+            <button type="button" class="view-btn subtle" onclick="toggleChecklist(${i})">${ACTION_ICONS.checklist}Checklist</button>
+            <button type="button" class="view-btn subtle" id="admin-viewbtn-${i}" onclick="toggleAdminDirective(${i})">${ACTION_ICONS.directive}View Directive</button>
+            <button type="button" class="view-btn subtle" onclick="toggleProgress(${i})">${ACTION_ICONS.progress}Progress</button>
+            <span class="action-divider"></span>
+            <button type="button" class="view-btn" onclick="editMember(${i})">${ACTION_ICONS.edit}Edit</button>
+            <button type="button" class="view-btn" style="background:var(--stamp-red);" onclick="removeMember(${i})">${ACTION_ICONS.remove}Remove</button>
+          </div>
         </td>
       </tr>
       <tr><td colspan="6" style="padding:0;border-bottom:none;">

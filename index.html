@@ -596,6 +596,43 @@
     <div class="sub">Enter no names or personal identifiers — profile-only</div>
 
     <form id="intakeForm" onsubmit="generate(); return false;">
+    <div class="field">
+      <label for="m_rank">Rank (demo label only, optional)</label>
+      <select id="m_rank">
+        <option value="">Select rank...</option>
+        <optgroup label="Officer">
+          <option value="Gen">General (Gen)</option>
+          <option value="Lt Gen">Lieutenant General (Lt Gen)</option>
+          <option value="Maj Gen">Major General (Maj Gen)</option>
+          <option value="Brig Gen">Brigadier General (Brig Gen)</option>
+          <option value="Col">Colonel (Col)</option>
+          <option value="Lt Col">Lieutenant Colonel (Lt Col)</option>
+          <option value="Maj">Major (Maj)</option>
+          <option value="Capt">Captain (Capt)</option>
+          <option value="1st Lt">First Lieutenant (1st Lt)</option>
+          <option value="2nd Lt">Second Lieutenant (2nd Lt)</option>
+        </optgroup>
+        <optgroup label="Warrant Officer">
+          <option value="CW5">Chief Warrant Officer 5 (CW5)</option>
+          <option value="CW4">Chief Warrant Officer 4 (CW4)</option>
+          <option value="CW3">Chief Warrant Officer 3 (CW3)</option>
+          <option value="CW2">Chief Warrant Officer 2 (CW2)</option>
+          <option value="WO1">Warrant Officer 1 (WO1)</option>
+        </optgroup>
+        <optgroup label="Enlisted">
+          <option value="CMSAF">Chief Master Sergeant of the AF (CMSAF)</option>
+          <option value="CMSgt">Chief Master Sergeant (CMSgt)</option>
+          <option value="SMSgt">Senior Master Sergeant (SMSgt)</option>
+          <option value="MSgt">Master Sergeant (MSgt)</option>
+          <option value="TSgt">Technical Sergeant (TSgt)</option>
+          <option value="SSgt">Staff Sergeant (SSgt)</option>
+          <option value="SrA">Senior Airman (SrA)</option>
+          <option value="A1C">Airman First Class (A1C)</option>
+          <option value="Amn">Airman (Amn)</option>
+          <option value="AB">Airman Basic (AB)</option>
+        </optgroup>
+      </select>
+    </div>
     <div class="row2">
       <div class="field">
         <label for="m_fname">First Name (demo label only)</label>
@@ -2169,7 +2206,7 @@ function buildDirective(params){
   const today = new Date();
   const docId = `FD-${today.getFullYear()}${String(today.getMonth()+1).padStart(2,'0')}${String(today.getDate()).padStart(2,'0')}-${Math.floor(Math.random()*900+100)}`;
   const LAST_VERIFIED = "AFMAN36-2905 verified current as of 24 Mar 2026 · Playbook 2.0 verified current as of Feb 2026 · content checked 19 Jul 2026";
-  const memberName = escapeHtml([params.firstName, params.lastName].filter(Boolean).join(' ').trim());
+  const memberName = escapeHtml([params.memberRank, params.firstName, params.lastName].filter(Boolean).join(' ').trim());
 
   const html = `
     ${libraryProblems.length ? `
@@ -2385,6 +2422,7 @@ function collectParamsFromDOM(instanceId){
   });
   return {
     instanceId: instanceId || 'main',
+    memberRank: document.getElementById('m_rank').value,
     firstName: document.getElementById('m_fname').value.trim(),
     lastName: document.getElementById('m_lname').value.trim(),
     gender: document.getElementById('gender').value,
@@ -2541,7 +2579,7 @@ function removeMember(i){
 }
 
 function memberLabel(i, m){
-  const name = [m && m.firstName, m && m.lastName].filter(Boolean).join(' ').trim();
+  const name = [m && m.memberRank, m && m.firstName, m && m.lastName].filter(Boolean).join(' ').trim();
   if(name) return escapeHtml(name);
   return i < 26 ? 'Member ' + String.fromCharCode(65+i) : 'Member ' + String.fromCharCode(65+(i%26)) + Math.floor(i/26);
 }
@@ -2843,6 +2881,7 @@ function normalizeMember(raw, i){
   const validType = v => ['none','modality','component'].includes(v) ? v : 'none';
   return {
     instanceId: 'roster'+i,
+    memberRank: typeof raw.memberRank === 'string' ? raw.memberRank.slice(0,10) : '',
     firstName: typeof raw.firstName === 'string' ? raw.firstName.slice(0,60) : '',
     lastName: typeof raw.lastName === 'string' ? raw.lastName.slice(0,60) : '',
     gender: raw.gender==='female' ? 'female' : 'male',
@@ -2911,7 +2950,7 @@ function exportRosterCSV(){
     const onHold = R.run || R.upper || R.core || R.standing || R.preg;
     const recond = computeReconditioning(m.expiryRaw, onHold);
     const amro = computeAmroFlag(m.holdStartRaw, onHold, m.preg);
-    const name = [m.firstName, m.lastName].filter(Boolean).join(' ') || memberLabel(i, m);
+    const name = [m.memberRank, m.firstName, m.lastName].filter(Boolean).join(' ') || memberLabel(i, m);
     return [
       name, m.gender==='male'?'M':'F', m.age, 'L'+m.ability, onHold?'HOLD':'READY',
       m.cardioType, m.strengthType, m.coreType, m.lowerType||'none', m.preg?'Y':'N', m.standing?'Y':'N',
@@ -2942,7 +2981,7 @@ function renderAdminTab(){
     const onHold = R.run || R.upper || R.core || R.standing || R.preg;
     const recond = computeReconditioning(m.expiryRaw, onHold);
     const amro = computeAmroFlag(m.holdStartRaw, onHold, m.preg);
-    const name = escapeHtml([m.firstName, m.lastName].filter(Boolean).join(' ')) || memberLabel(i, m);
+    const name = escapeHtml([m.memberRank, m.firstName, m.lastName].filter(Boolean).join(' ')) || memberLabel(i, m);
     const checklist = buildChecklist(m);
     m.instanceId = 'admin'+i;
     const assignedPfl = window.__pfls.find(p=>p.id===m.assignedPflId);

@@ -416,6 +416,7 @@
   .exlist th.swapcol, .exlist td.swapcol{width:1%;text-align:right;}
   .eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;}
   .restr-block{border:1px solid var(--panel-line);border-radius:2px;padding:10px 12px;margin-bottom:10px;}
+  #upload_dropzone.dragover{border-color:var(--amber);background:rgba(200,121,31,0.06);}
   .restr-block:last-child{margin-bottom:0;}
   .restr-head{
     font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;
@@ -567,6 +568,9 @@
     .stamp{transform:none;}
     .matrix tr, .day, .phase, .profile-strip, .notes-box{page-break-inside:avoid;break-inside:avoid;}
     .roster-table tr{page-break-inside:avoid;break-inside:avoid;}
+    .phase-body{display:block !important;}
+    .no-print-toggle{cursor:default !important;}
+    .no-print-toggle span[id^="phase-icon-"]{display:none !important;}
   }
 </style>
 </head>
@@ -582,6 +586,7 @@
   <button type="button" class="tabbtn active" id="tab-builder" onclick="showTab('builder')">Directive Builder</button>
   <button type="button" class="tabbtn" id="tab-runbuilder" onclick="showTab('runbuilder')">Run Builder</button>
   <button type="button" class="tabbtn" id="tab-glossary" onclick="showTab('glossary')">Acronym Glossary</button>
+  <button type="button" class="tabbtn" id="tab-upload" onclick="showTab('upload')">Document Upload (Demo)</button>
 </div>
 
 <div id="view-builder">
@@ -653,8 +658,8 @@
         <input type="text" id="sprint_2mile" placeholder="e.g. 16:00" pattern="[0-9]{1,2}:[0-9]{2}">
       </div>
       <div class="field">
-        <label for="sprint_1600m_reassess">1-Mile Reassessment Time (mm:ss, optional)</label>
-        <input type="text" id="sprint_1600m_reassess" placeholder="Enter after wk 4-5 reassessment" pattern="[0-9]{1,2}:[0-9]{2}">
+        <label for="sprint_2mile_reassess">2.0-Mile Reassessment Time (mm:ss, optional)</label>
+        <input type="text" id="sprint_2mile_reassess" placeholder="Enter after wk 4-5 reassessment" pattern="[0-9]{1,2}:[0-9]{2}">
       </div>
     </div>
 
@@ -966,17 +971,82 @@
   </div>
 </div>
 
+<div id="view-upload" style="display:none;">
+  <div class="glossary-wrap">
+    <div class="paper">
+      <div class="doc-head">
+        <div><div class="title">Document Upload</div></div>
+        <div class="doc-id">DEMO ONLY — NOT FUNCTIONAL</div>
+      </div>
+      <div class="notes-box" style="border-left-color:var(--stamp-red);">
+        <b>This tab is a visual demo, not a working feature.</b><br>
+        Dropping a file here shows an acknowledgment only — nothing is read, parsed, uploaded, or stored. No file content is ever accessed. Real functionality (reading a dietitian's program or a waiver document to help tailor a plan) needs actual document-understanding processing, which this static, no-backend tool can't do on its own — that conversation waits until this reaches real DAF-hosted infrastructure.
+      </div>
+
+      <div class="field" style="margin-top:14px;">
+        <label for="upload_doc_type">Document Type</label>
+        <select id="upload_doc_type">
+          <option value="dietitian">Dietitian / Nutritionist Program</option>
+          <option value="waiver">Medical Waiver / Profile Document</option>
+        </select>
+      </div>
+
+      <div id="upload_dropzone"
+           ondragover="event.preventDefault(); this.classList.add('dragover');"
+           ondragleave="this.classList.remove('dragover');"
+           ondrop="handleDemoFileDrop(event)"
+           style="margin-top:14px;border:2px dashed var(--panel-line);border-radius:4px;padding:36px 20px;text-align:center;cursor:pointer;"
+           onclick="document.getElementById('upload_file_input').click();">
+        <div style="font-size:28px;color:var(--ink-soft);margin-bottom:8px;">⤒</div>
+        <div style="font-size:13px;color:var(--ink-soft);">Drag and drop a file here, or click to choose one</div>
+        <input type="file" id="upload_file_input" style="display:none;" onchange="handleDemoFileSelect(event)">
+      </div>
+
+      <div id="upload_ack" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
 <script>
 function showTab(tab){
   document.getElementById('view-builder').style.display = tab==='builder' ? '' : 'none';
   document.getElementById('view-glossary').style.display = tab==='glossary' ? '' : 'none';
   document.getElementById('view-admin').style.display = tab==='admin' ? '' : 'none';
   document.getElementById('view-runbuilder').style.display = tab==='runbuilder' ? '' : 'none';
+  document.getElementById('view-upload').style.display = tab==='upload' ? '' : 'none';
   document.getElementById('tab-builder').classList.toggle('active', tab==='builder');
   document.getElementById('tab-glossary').classList.toggle('active', tab==='glossary');
   document.getElementById('tab-admin').classList.toggle('active', tab==='admin');
   document.getElementById('tab-runbuilder').classList.toggle('active', tab==='runbuilder');
+  document.getElementById('tab-upload').classList.toggle('active', tab==='upload');
   if(tab==='admin') renderAdminTab();
+}
+
+// ---- Document Upload (Item 7) — DEMO SHELL ONLY, not functional. ----
+// Deliberately reads only the file's name (metadata), never its content —
+// no FileReader call, nothing parsed, nothing stored anywhere. Real document
+// processing needs actual AI/document-understanding infrastructure, which
+// waits for DAF-approved hosting per the user's explicit scope decision.
+function demoUploadAck(filename){
+  const docType = document.getElementById('upload_doc_type').value;
+  const docTypeLabel = docType==='dietitian' ? 'Dietitian / Nutritionist Program' : 'Medical Waiver / Profile Document';
+  const ack = document.getElementById('upload_ack');
+  ack.innerHTML = `
+    <div class="notes-box" style="border-left-color:var(--stamp-green);">
+      <b>Received (demo only):</b> "${escapeHtml(filename)}" as ${docTypeLabel}.<br>
+      Nothing was actually read, uploaded, or stored — this is a visual acknowledgment only. No functionality is implemented yet.
+    </div>`;
+}
+function handleDemoFileDrop(event){
+  event.preventDefault();
+  document.getElementById('upload_dropzone').classList.remove('dragover');
+  const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+  if(file) demoUploadAck(file.name);
+}
+function handleDemoFileSelect(event){
+  const file = event.target.files && event.target.files[0];
+  if(file) demoUploadAck(file.name);
+  event.target.value = '';
 }
 
 // ---- Shared date math (AFMAN36-2905, 24 Mar 2026, para 3.10.9 / 4.3) ----
@@ -1080,7 +1150,6 @@ function formatMinSec(totalSec){
 // reference is converted once, here, into 2.0-mile terms via straight
 // proportional pace scaling, so a PFL enters the actual PFRA test distance.
 const SPRINT_REF_2MILE = 720 * ((2*1609.344)/2400); // ≈ 965.6s (16:05.6)
-const SPRINT_REF_1MILE = 420; // 7:00 reassessment reference baseline (1600m / 1mi) — already a clean, unconverted distance
 const SPRINT_WORKOUTS = [
   [{name:"2x4x400m", work:109, rest:54, setRest:180}],
   [{name:"1x3x1200m", work:352, rest:176, setRest:null}],
@@ -1845,23 +1914,24 @@ function buildDirective(params){
     const t = totalPhases>1 ? phaseIdx/(totalPhases-1) : 1;
     if(ability===1){
       const week = Math.min(9, Math.max(1, Math.round(1 + t*8)));
-      return { name:`Long Slow Run — C25K Week ${week}`, sr: C25K_WEEKS[week-1], load:"Conversational pace, build toward 2 mi" };
+      return { name:`Long Slow Run (1x/week) — C25K Week ${week}`, sr: C25K_WEEKS[week-1], load:"Conversational pace, build toward 2 mi" };
     } else if(ability===2){
       const dist = (2 + t*1).toFixed(1);
-      return { name:"Long Slow Run", sr: `${dist} mi continuous`, load:"Conversational pace" };
+      return { name:"Long Slow Run (1x/week)", sr: `${dist} mi continuous`, load:"Conversational pace" };
     } else {
       const dist = (3 + t*2).toFixed(1);
-      return { name:"Long Slow Run", sr: `${dist} mi continuous`, load:"Conversational pace, build toward 5 mi" };
+      return { name:"Long Slow Run (1x/week)", sr: `${dist} mi continuous`, load:"Conversational pace, build toward 5 mi" };
     }
   }
 
-  // ---- HAMR as biweekly HIIT (Item 3c) — open to everyone regardless of restriction ----
-  function hamrBiweeklyPrescription(phaseIdx){
-    const isOnWeek = phaseIdx % 2 === 0;
+  // ---- HAMR (Item 3c) — open to everyone regardless of restriction ----
+  // Per UFPM guidance: HAMR is NOT part of HIIT programming — it gets its own
+  // distinct callout, not a row in the exercise table, so it reads as genuinely
+  // separate rather than just labeled as separate. Goal: practice at least 2x/month.
+  function hamrPrescription(phaseIdx){
     return {
-      name:"20m HAMR (Biweekly HIIT)",
-      sr:"1x shuttle-run test effort",
-      load: isOnWeek ? "Scheduled this phase — full shuttle effort" : "Off this phase — resumes next phase (every other week)"
+      name:"20m HAMR — Not Part of HIIT",
+      text:"Schedule at least 2 practice sessions per month, spaced roughly 2 weeks apart, independent of the weekly HIIT day below."
     };
   }
 
@@ -1870,20 +1940,20 @@ function buildDirective(params){
   }
 
   // ---- Sprint File HIIT Day (Item 3a) ----
-  // parseMinSec/formatMinSec/SPRINT_REF_2MILE/SPRINT_REF_1MILE/SPRINT_WORKOUTS
-  // now live at global scope (shared with the Run Builder tab) — see top of script.
+  // parseMinSec/formatMinSec/SPRINT_REF_2MILE/SPRINT_WORKOUTS now live at global
+  // scope (shared with the Run Builder tab) — see top of script.
   // Workouts 1-4 scale off the 2.0-mile baseline; workouts 5-8 (post-reassessment)
-  // scale off the 1-mile reassessment time if entered, else an estimated
-  // 1-mile-equivalent derived proportionally from the 2.0-mile baseline.
+  // scale off a fresh 2.0-mile reassessment time if entered, else fall back to
+  // the original baseline. Both now use the same reference distance, so this is
+  // a straight re-anchor rather than a cross-distance estimate.
   function computeSprintDay(phaseIdx, totalPhases, baselineSec, reassessSec){
     const workoutIdx = totalPhases>1 ? Math.min(7, Math.round((phaseIdx/(totalPhases-1))*7)) : 0;
     const usesReassess = workoutIdx >= 4;
     let ratio = 1, note = "";
     if(usesReassess){
-      const estReassess = baselineSec ? baselineSec * (SPRINT_REF_1MILE/SPRINT_REF_2MILE) : null;
-      const actual = reassessSec || estReassess;
-      ratio = actual ? actual/SPRINT_REF_1MILE : 1;
-      note = reassessSec ? "" : "No 1-mile reassessment entered — paces estimated proportionally from the 2.0-mile baseline; enter the reassessment time after week 4-5 for accuracy.";
+      const actual = reassessSec || baselineSec;
+      ratio = actual ? actual/SPRINT_REF_2MILE : 1;
+      note = reassessSec ? "" : "No 2.0-mile reassessment entered — paces still based on the original baseline; enter the reassessment time after week 4-5 for accuracy.";
     } else {
       ratio = baselineSec ? baselineSec/SPRINT_REF_2MILE : 1;
     }
@@ -2013,23 +2083,30 @@ function buildDirective(params){
     const k = (d)=>`${instanceId}-p${idx}-${d}`;
     return `
     <div class="phase">
-      <div class="phase-head"><span class="name">${p.name}</span><span class="weeks">${p.weeks}</span></div>
-      <div class="phase-body">
+      <div class="phase-head no-print-toggle" onclick="togglePhase('${instanceId}-phase${idx}')" style="cursor:pointer;">
+        <span class="name">${p.name}</span><span class="weeks">${p.weeks}</span>
+        <span id="phase-icon-${instanceId}-phase${idx}" style="float:right;font-family:'IBM Plex Mono',monospace;">▾</span>
+      </div>
+      <div class="phase-body" id="phase-body-${instanceId}-phase${idx}">
         <div class="day">
           <div class="dname">Day 1 · ${dayTitles.cardio}</div>
           ${dayNotes.cardio?`<div class="dnote">${dayNotes.cardio}</div>`:""}
           ${exTable(cardioSel, idx, false, k('cardio'), cardioPool)}
-          ${(!R.preg && (cardioType==="none" || cardioModality)) ? `
+          ${(cardioType==="none" && !R.preg) ? `
           <table class="exlist" style="margin-top:6px;">
-            <tbody>
-              ${(cardioType==="none" && !R.preg) ? staticExRow(longSlowRunPrescription(idx, phases.length)) : ""}
-              ${staticExRow(hamrBiweeklyPrescription(idx))}
-            </tbody>
+            <tbody>${staticExRow(longSlowRunPrescription(idx, phases.length))}</tbody>
           </table>` : ""}
+          ${(!R.preg && (cardioType==="none" || cardioModality)) ? (() => {
+            const h = hamrPrescription(idx);
+            return `
+          <div class="notes-box" style="margin-top:8px;border-left-color:var(--amber);">
+            <b>${h.name}</b><br>${h.text}
+          </div>`;
+          })() : ""}
           ${(cardioType==="none" && !R.preg) ? (() => {
             const sd = computeSprintDay(idx, phases.length, sprintBaselineSec, sprintReassessSec);
             return `
-          <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
+          <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day (1x/week) — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
           ${sd.note ? `<div class="dnote">${sd.note}</div>` : ""}
           <table class="exlist" style="margin-top:6px;">
             <tbody>${sd.rows.map(r=>staticExRow(r)).join("")}</tbody>
@@ -2038,7 +2115,7 @@ function buildDirective(params){
           ${((cardioType==="modality" || cardioType==="component") && !R.preg) ? (() => {
             const gl = GAINS_LAB_WEEKS[idx % GAINS_LAB_WEEKS.length];
             return `
-          <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (Gains Lab, Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
+          <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (1x/week, Gains Lab Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
           <table class="exlist" style="margin-top:6px;">
             <tbody>${staticExRow({name:`Row — ${gl.category}`, sr: gl.name, load: gl.subs})}</tbody>
           </table>`;
@@ -2133,7 +2210,7 @@ function buildDirective(params){
             Supervisor: _________________________________
           </td>
           <td style="width:50%;padding:8px 0 8px 12px;font-size:11.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;">
-            Assigned PFL: _________________________________
+            ${params.assignedPflLabel ? `Assigned PFL: <b style="color:var(--ink);">${escapeHtml(params.assignedPflLabel)}</b>` : 'Assigned PFL: _________________________________'}
           </td>
         </tr>
       </table>
@@ -2241,12 +2318,26 @@ function buildDirective(params){
         <ul>
           <li>Progress volume or intensity by roughly 5-10% per week, per FITT/progressive overload principles — hold or regress if the member reports pain, not just fatigue, in the restricted area.</li>
           <li>Form Over Speed and Intensity (FOSI): master the movement pattern before adding load or pace.</li>
-          <li>Any component marked EXEMPT is not tested and is awarded maximum points for that component per current scoring rules — training still targets it for the member's overall readiness, not for test score. Components marked MODALITY are still tested, just on the alternate exercise.</li>
           <li>Reassess the restriction at each profile renewal date; this directive should be regenerated if the AF Form 469 changes.</li>
           <li>Stop and seek medical attention at any sign of chest pain, dizziness, abnormal heartbeat, or other exercise warning signs.</li>
           <li>Use the ⟳ Swap control next to any exercise to substitute another option from the same filtered pool — useful for equipment conflicts or member preference the checkboxes don't capture. Swap controls do not appear in print/PDF output.</li>
-          ${R.preg ? "<li>Pregnancy programming here is intentionally general — defer to OB and profile guidance for all specifics, especially load and heart-rate limits by trimester.</li>" : ""}
+          ${R.preg ? "<li>See the Pregnancy &amp; Postpartum Programming section below for stage-specific guidance — still defer to OB and profile guidance for anything not covered there, especially load and heart-rate limits.</li>" : ""}
         </ul>
+      </div>
+
+      <h4 class="section-h">Rate of Perceived Exertion (RPE) — Effort Reference</h4>
+      <div class="notes-box">
+        <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">Recommended loads in this directive are effort-based, not fixed weights. Use this scale to gauge effort — the member doesn't need to know the term "RPE," just how it feels.</div>
+        <table class="exlist" style="margin-top:8px;">
+          <tbody>
+            <tr><td class="exname">1-2 — Very Light</td><td class="exload">Could keep this up all day; barely feels like exercise.</td></tr>
+            <tr><td class="exname">3-4 — Light</td><td class="exload">Breathing picks up a bit; can easily hold a full conversation.</td></tr>
+            <tr><td class="exname">5-6 — Moderate</td><td class="exload">Breathing harder; can still talk in full sentences without struggling.</td></tr>
+            <tr><td class="exname">7-8 — Hard</td><td class="exload">Can only get out a few words at a time; this is where most working sets should land.</td></tr>
+            <tr><td class="exname">9 — Very Hard</td><td class="exload">Can barely speak; sustainable for only a short burst (sprint/HIIT intervals).</td></tr>
+            <tr><td class="exname">10 — Maximum</td><td class="exload">All-out effort; cannot talk at all. Rare outside of a test itself.</td></tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="footer-note">
@@ -2318,7 +2409,7 @@ function collectParamsFromDOM(instanceId){
     whtrDate: document.getElementById('whtr_date').value,
     dietitianNotes: document.getElementById('dietitian_notes').value.trim(),
     sprint2mile: document.getElementById('sprint_2mile').value.trim(),
-    sprintReassess: document.getElementById('sprint_1600m_reassess').value.trim(),
+    sprintReassess: document.getElementById('sprint_2mile_reassess').value.trim(),
     equip: equip
   };
 }
@@ -2332,6 +2423,8 @@ function generate(){
 function addFormMemberToRoster(){
   window.__roster = window.__roster || [];
   const params = collectParamsFromDOM('roster'+window.__roster.length);
+  params.assignedPflId = null;
+  params.progressLog = [];
   window.__roster.push(params);
   renderRoster();
 }
@@ -2343,6 +2436,36 @@ function randomDateOffset(daysAgoMin, daysAgoMax){
   d.setDate(d.getDate() - randomInt(daysAgoMin, daysAgoMax));
   return d.toISOString().slice(0,10);
 }
+const PROGRESS_NOTE_POOL = [
+  "Completed all sessions this stretch — good effort throughout.",
+  "Missed a session due to TDY, made it up the following week.",
+  "Reports feeling stronger on the strength days.",
+  "Struggled with cardio day pacing — reviewed proper effort level.",
+  "Hit a new personal best on the Long Slow Run distance.",
+  "Reported knee soreness — modified lower-body volume for the week.",
+  "Strong week, no issues to report.",
+  "Missed a couple sessions — discussed scheduling with supervisor.",
+  "Remeasured WHtR, trending in the right direction.",
+  "Member requested an equipment change — updated availability.",
+  "Completed HIIT day paces at target — good session.",
+  "Low energy reported, backed off intensity per RPE guidance."
+];
+// Simulated history only — for demo/exploration purposes, not real member data.
+function simulateProgressLog(){
+  const count = randomInt(2,4);
+  const entries = [];
+  let daysAgo = randomInt(21, 40);
+  for(let i=0;i<count;i++){
+    entries.push({
+      date: randomDateOffset(daysAgo, daysAgo),
+      waist: Math.random()<0.4 ? String(randomInt(30,42)) : "",
+      note: PROGRESS_NOTE_POOL[randomInt(0, PROGRESS_NOTE_POOL.length-1)]
+    });
+    daysAgo = Math.max(0, daysAgo - randomInt(5,10));
+  }
+  return entries; // oldest first
+}
+
 function randomParams(instanceId){
   const gender = Math.random()<0.5 ? 'male' : 'female';
   const objectives = ['general','retest','rtd','fip'];
@@ -2392,7 +2515,9 @@ function randomParams(instanceId){
     dietitianNotes: "",
     sprint2mile: (cardioType==="none" && !preg) ? `${randomInt(12,19)}:${String(randomInt(0,59)).padStart(2,'0')}` : "",
     sprintReassess: "",
-    equip: equip
+    equip: equip,
+    assignedPflId: null,
+    progressLog: simulateProgressLog()
   };
 }
 
@@ -2494,12 +2619,7 @@ function computeGoalBasedSprintDay(phaseIdx, totalPhases, currentSec, goalSec){
   const workoutIdx = totalPhases>1 ? Math.min(7, Math.round((phaseIdx/(totalPhases-1))*7)) : 0;
   const t = totalPhases>1 ? phaseIdx/(totalPhases-1) : 1;
   const targetSec = currentSec + (goalSec - currentSec) * t; // interpolate toward goal across the block
-  const usesReassess = workoutIdx >= 4;
-  const ref = usesReassess ? SPRINT_REF_1MILE : SPRINT_REF_2MILE;
-  // For post-reassessment workouts, estimate a 1-mile-equivalent target proportionally
-  // from the interpolated 2-mile target — same fallback method as the Directive Builder.
-  const effectiveTarget = usesReassess ? targetSec * (SPRINT_REF_1MILE/SPRINT_REF_2MILE) : targetSec;
-  const ratio = effectiveTarget / ref;
+  const ratio = targetSec / SPRINT_REF_2MILE;
   return {
     workoutNum: workoutIdx+1,
     targetTime: formatMinSec(targetSec),
@@ -2610,6 +2730,78 @@ function clearRoster(){
   renderRoster();
 }
 
+// ---- PFL Assignment & Progress Tracking (exploratory — no persistence, session only) ----
+window.__pfls = window.__pfls || [];
+window.__pflIdCounter = window.__pflIdCounter || 0;
+
+function pflLabel(pfl){
+  return `${pfl.rank} ${pfl.firstName} ${pfl.lastName}`.trim();
+}
+
+function addPfl(){
+  const rank = document.getElementById('new_pfl_rank').value.trim();
+  const first = document.getElementById('new_pfl_first').value.trim();
+  const last = document.getElementById('new_pfl_last').value.trim();
+  if(!rank || !first || !last){
+    alert('Enter a rank, first name, and last name to add a PFL.');
+    return;
+  }
+  window.__pflIdCounter += 1;
+  window.__pfls.push({ id: window.__pflIdCounter, rank, firstName: first, lastName: last });
+  document.getElementById('new_pfl_rank').value = '';
+  document.getElementById('new_pfl_first').value = '';
+  document.getElementById('new_pfl_last').value = '';
+  renderAdminTab();
+}
+
+// Removing a PFL unassigns (does not delete) any members currently assigned to
+// them — members return to "Unassigned" rather than blocking the removal.
+function removePfl(id){
+  window.__pfls = window.__pfls.filter(p=>p.id!==id);
+  (window.__roster||[]).forEach(m=>{ if(m.assignedPflId===id) m.assignedPflId = null; });
+  renderAdminTab();
+}
+
+function assignPfl(memberIdx, pflIdRaw){
+  const m = (window.__roster||[])[memberIdx];
+  if(!m) return;
+  m.assignedPflId = pflIdRaw ? parseInt(pflIdRaw) : null;
+  renderAdminTab();
+}
+
+function togglePhase(key){
+  const body = document.getElementById('phase-body-'+key);
+  const icon = document.getElementById('phase-icon-'+key);
+  if(!body) return;
+  const collapsed = body.style.display === 'none';
+  body.style.display = collapsed ? '' : 'none';
+  if(icon) icon.textContent = collapsed ? '▾' : '▸';
+}
+
+function toggleProgress(i){
+  const el = document.getElementById('admin-progress-'+i);
+  if(!el) return;
+  el.style.display = el.style.display==='none' ? 'block' : 'none';
+}
+
+function addProgressEntry(memberIdx){
+  const m = (window.__roster||[])[memberIdx];
+  if(!m) return;
+  const dateEl = document.getElementById('progress-date-'+memberIdx);
+  const waistEl = document.getElementById('progress-waist-'+memberIdx);
+  const noteEl = document.getElementById('progress-note-'+memberIdx);
+  const date = dateEl.value || new Date().toISOString().slice(0,10);
+  const waist = waistEl.value.trim();
+  const note = noteEl.value.trim();
+  if(!note){
+    alert('Enter a note before adding a progress entry.');
+    return;
+  }
+  m.progressLog = m.progressLog || [];
+  m.progressLog.push({ date, waist, note });
+  renderAdminTab();
+}
+
 function toggleChecklist(i){
   const el = document.getElementById('admin-checklist-'+i);
   if(!el) return;
@@ -2676,7 +2868,13 @@ function normalizeMember(raw, i){
     dietitianNotes: typeof raw.dietitianNotes === 'string' ? raw.dietitianNotes.slice(0,1000) : '',
     sprint2mile: typeof raw.sprint2mile === 'string' ? raw.sprint2mile.slice(0,10) : '',
     sprintReassess: typeof raw.sprintReassess === 'string' ? raw.sprintReassess.slice(0,10) : '',
-    equip: equip
+    equip: equip,
+    assignedPflId: (typeof raw.assignedPflId === 'number' || raw.assignedPflId === null) ? raw.assignedPflId : null,
+    progressLog: Array.isArray(raw.progressLog) ? raw.progressLog.filter(e=>e && typeof e==='object').map(e=>({
+      date: typeof e.date === 'string' ? e.date : '',
+      waist: typeof e.waist === 'string' || typeof e.waist === 'number' ? String(e.waist) : '',
+      note: typeof e.note === 'string' ? e.note.slice(0,500) : ''
+    })) : []
   };
 }
 
@@ -2735,8 +2933,11 @@ function exportRosterCSV(){
 
 function renderAdminTab(){
   const members = window.__roster || [];
+  const pflFilter = window.__pflFilter || '';
 
   const trackerRows = members.map((m,i)=>{
+    if(pflFilter === 'unassigned' && m.assignedPflId) return '';
+    if(pflFilter && pflFilter !== 'unassigned' && m.assignedPflId !== parseInt(pflFilter)) return '';
     const R = { run: m.cardioType==='component', upper: m.strengthType==='component', core: m.coreType==='component', standing: m.standing, preg: m.preg };
     const onHold = R.run || R.upper || R.core || R.standing || R.preg;
     const recond = computeReconditioning(m.expiryRaw, onHold);
@@ -2744,37 +2945,114 @@ function renderAdminTab(){
     const name = escapeHtml([m.firstName, m.lastName].filter(Boolean).join(' ')) || memberLabel(i, m);
     const checklist = buildChecklist(m);
     m.instanceId = 'admin'+i;
+    const assignedPfl = window.__pfls.find(p=>p.id===m.assignedPflId);
+    m.assignedPflLabel = assignedPfl ? pflLabel(assignedPfl) : '';
     const directiveHtml = buildDirective(m);
     let dueCell = onHold ? (recond.dueDate ? recond.dueDate.toLocaleDateString('en-US',{year:'numeric',month:'short'}) : '<span class="flag-warn">Needs 469 expiration</span>') : 'Standard cycle';
     let amroCell = amro.days===null ? '—' : amro.exempt ? `<span class="flag-ok">N/A</span>` : amro.flagged ? `<span class="flag-overdue">${amro.days}d — REFER</span>` : (amro.days>=300 ? `<span class="flag-warn">${amro.days}d</span>` : `<span class="flag-ok">${amro.days}d</span>`);
+    const pflOptions = `<option value="">Unassigned</option>` + window.__pfls.map(p=>`<option value="${p.id}" ${m.assignedPflId===p.id?'selected':''}>${escapeHtml(pflLabel(p))}</option>`).join('');
+    const pflCell = `<select onchange="assignPfl(${i}, this.value)" style="font-size:11px;max-width:140px;">${pflOptions}</select>`;
+    const progressEntries = (m.progressLog||[]).map(e=>`<tr><td>${escapeHtml(e.date)}</td><td>${e.waist?escapeHtml(e.waist):'—'}</td><td>${escapeHtml(e.note)}</td></tr>`).join('');
     return `
       <tr>
         <td>${name}</td>
         <td>${onHold ? '<span class="stamp exempt">HOLD</span>' : '<span class="stamp tested">READY</span>'}</td>
         <td>${dueCell}</td>
         <td>${amroCell}</td>
+        <td>${pflCell}</td>
         <td>
           <button type="button" class="view-btn" onclick="toggleChecklist(${i})">Checklist</button>
           <button type="button" class="view-btn" id="admin-viewbtn-${i}" onclick="toggleAdminDirective(${i})">View Directive</button>
+          <button type="button" class="view-btn" onclick="toggleProgress(${i})">Progress</button>
           <button type="button" class="view-btn" style="background:var(--stamp-red);" onclick="removeMember(${i})">Remove</button>
         </td>
       </tr>
-      <tr><td colspan="5" style="padding:0;border-bottom:none;">
+      <tr><td colspan="6" style="padding:0;border-bottom:none;">
         <div id="admin-checklist-${i}" style="display:none;padding:8px 4px 14px 4px;">
           <ul class="checklist">${checklist.map(c=>`<li><label onchange="this.classList.toggle('done', this.querySelector('input').checked)"><input type="checkbox"><span>${c.t}<span class="cite">(${c.c})</span></span></label></li>`).join("")}</ul>
         </div>
         <div id="admin-directive-${i}" class="roster-directive" style="display:none;">${directiveHtml}</div>
+        <div id="admin-progress-${i}" style="display:none;padding:8px 4px 14px 4px;">
+          <table class="roster-table" style="margin-bottom:8px;">
+            <thead><tr><th>Date</th><th>Waist</th><th>Note</th></tr></thead>
+            <tbody>${progressEntries || '<tr><td colspan="3" style="color:var(--ink-soft);">No entries yet.</td></tr>'}</tbody>
+          </table>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+            <div><label style="font-size:10px;display:block;color:var(--ink-soft);">Date</label><input type="date" id="progress-date-${i}" value="${new Date().toISOString().slice(0,10)}"></div>
+            <div><label style="font-size:10px;display:block;color:var(--ink-soft);">Waist (optional)</label><input type="number" step="0.5" id="progress-waist-${i}" style="width:70px;"></div>
+            <div style="flex:1;min-width:180px;"><label style="font-size:10px;display:block;color:var(--ink-soft);">Note</label><input type="text" id="progress-note-${i}" style="width:100%;"></div>
+            <button type="button" class="view-btn" onclick="addProgressEntry(${i})">Add Entry</button>
+          </div>
+        </div>
       </td></tr>
     `;
   }).join("");
+
+  const pflManageBlock = `
+    <div class="gloss-cat">PFL Roster (exploratory — session only, not persisted)</div>
+    <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
+      Add or remove PFLs here, then assign them to members in the roster tracker below. Nothing here is saved between sessions.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">
+      <div><label style="font-size:10px;display:block;color:var(--ink-soft);">Rank</label><select id="new_pfl_rank" style="width:150px;">
+        <option value="">Select rank...</option>
+        <optgroup label="Officer">
+          <option value="Gen">General (Gen)</option>
+          <option value="Lt Gen">Lieutenant General (Lt Gen)</option>
+          <option value="Maj Gen">Major General (Maj Gen)</option>
+          <option value="Brig Gen">Brigadier General (Brig Gen)</option>
+          <option value="Col">Colonel (Col)</option>
+          <option value="Lt Col">Lieutenant Colonel (Lt Col)</option>
+          <option value="Maj">Major (Maj)</option>
+          <option value="Capt">Captain (Capt)</option>
+          <option value="1st Lt">First Lieutenant (1st Lt)</option>
+          <option value="2nd Lt">Second Lieutenant (2nd Lt)</option>
+        </optgroup>
+        <optgroup label="Warrant Officer">
+          <option value="CW5">Chief Warrant Officer 5 (CW5)</option>
+          <option value="CW4">Chief Warrant Officer 4 (CW4)</option>
+          <option value="CW3">Chief Warrant Officer 3 (CW3)</option>
+          <option value="CW2">Chief Warrant Officer 2 (CW2)</option>
+          <option value="WO1">Warrant Officer 1 (WO1)</option>
+        </optgroup>
+        <optgroup label="Enlisted">
+          <option value="CMSAF">Chief Master Sergeant of the AF (CMSAF)</option>
+          <option value="CMSgt">Chief Master Sergeant (CMSgt)</option>
+          <option value="SMSgt">Senior Master Sergeant (SMSgt)</option>
+          <option value="MSgt">Master Sergeant (MSgt)</option>
+          <option value="TSgt">Technical Sergeant (TSgt)</option>
+          <option value="SSgt">Staff Sergeant (SSgt)</option>
+          <option value="SrA">Senior Airman (SrA)</option>
+          <option value="A1C">Airman First Class (A1C)</option>
+          <option value="Amn">Airman (Amn)</option>
+          <option value="AB">Airman Basic (AB)</option>
+        </optgroup>
+      </select></div>
+      <div><label style="font-size:10px;display:block;color:var(--ink-soft);">First Name</label><input type="text" id="new_pfl_first" style="width:110px;"></div>
+      <div><label style="font-size:10px;display:block;color:var(--ink-soft);">Last Name</label><input type="text" id="new_pfl_last" style="width:110px;"></div>
+      <button type="button" class="admin-btn" onclick="addPfl()">Add PFL</button>
+    </div>
+    ${window.__pfls.length ? `
+    <ul class="checklist" style="margin-bottom:10px;">
+      ${window.__pfls.map(p=>`<li style="display:flex;justify-content:space-between;align-items:center;"><span>${escapeHtml(pflLabel(p))}</span><button type="button" class="view-btn" style="background:var(--stamp-red);" onclick="removePfl(${p.id})">Remove</button></li>`).join('')}
+    </ul>` : `<p style="font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;">No PFLs added yet.</p>`}
+  `;
 
   const rosterSection = members.length ? `
     <div class="gloss-cat">Roster Tracker</div>
     <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
       Pulled live from whatever is currently in Roster Preview. AMRO flag uses "Date Placed on PFRA Hold" if entered per member; Next PFRA Due uses "AF Form 469 Expiration." Neither is required to generate a directive, but both are needed here for accurate tracking.
     </div>
-    <table class="roster-table">
-      <thead><tr><th>Member</th><th>Status</th><th>Next PFRA Due</th><th>Days on Hold (AMRO ≥365)</th><th></th></tr></thead>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:10px;display:block;color:var(--ink-soft);">Filter by PFL</label>
+      <select onchange="window.__pflFilter=this.value; renderAdminTab();" style="max-width:220px;">
+        <option value="" ${!pflFilter?'selected':''}>All Members</option>
+        <option value="unassigned" ${pflFilter==='unassigned'?'selected':''}>Unassigned</option>
+        ${window.__pfls.map(p=>`<option value="${p.id}" ${pflFilter===String(p.id)?'selected':''}>${escapeHtml(pflLabel(p))}</option>`).join('')}
+      </select>
+    </div>
+    <table class="roster-table" id="admin-tracker-table">
+      <thead><tr><th>Member</th><th>Status</th><th>Next PFRA Due</th><th>Days on Hold (AMRO ≥365)</th><th>Assigned PFL</th><th></th></tr></thead>
       <tbody>${trackerRows}</tbody>
     </table>
     <div style="margin-top:14px;">
@@ -2793,28 +3071,31 @@ function renderAdminTab(){
         <div class="doc-id">REF AFMAN36-2905<br>PFL / MFL / UFPM REFERENCE</div>
       </div>
 
+      ${pflManageBlock}
+
       ${rosterSection}
 
-      <div class="gloss-cat">PFRA Scoring Charts — Condensed Reference</div>
+      <div class="gloss-cat">PFRA Scoring Charts — Max Points Reference (All Age Bands)</div>
       <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
-        Condensed to 3 representative age bands (Under 25 / 40-44 / 60+) per component, showing the maximum-points threshold only. This is a quick sanity-check reference, not a scoring tool — use myFitness or the full official chart for an actual member's score at their exact age.
+        Shows the maximum-points threshold (M/F) for every official age band — not the full point-by-point breakdown. This is a quick sanity-check reference, not a scoring tool — use myFitness or the full official chart for an actual member's exact score.
       </div>
 
-      <table class="gloss-table">
-        <thead><tr><th>Component (max pts)</th><th>Under 25</th><th>40-44</th><th>60 and Over</th></tr></thead>
+      <table class="gloss-table" style="font-size:11px;">
+        <thead><tr><th>Component (max pts)</th><th>&lt;25</th><th>25-29</th><th>30-34</th><th>35-39</th><th>40-44</th><th>45-49</th><th>50-54</th><th>55-59</th><th>60+</th></tr></thead>
         <tbody>
-          <tr><td class="term">Push-Up (15.0)</td><td>M ≥67 · F ≥50</td><td>M ≥52 · F ≥39</td><td>M ≥38 · F ≥28</td></tr>
-          <tr><td class="term">HRPU (15.0)</td><td>M ≥52 · F ≥42</td><td>M ≥44 · F ≥34</td><td>M ≥36 · F ≥26</td></tr>
-          <tr><td class="term">Sit-Up (15.0)</td><td>M ≥58 · F ≥54</td><td>M ≥50 · F ≥41</td><td>M ≥42 · F ≥31</td></tr>
-          <tr><td class="term">CLRC (15.0)</td><td>M ≥60 · F ≥58</td><td>M ≥52 · F ≥50</td><td>M ≥44 · F ≥42</td></tr>
-          <tr><td class="term">Forearm Plank (15.0)</td><td>M ≥3:40 · F ≥3:35</td><td>M ≥3:20 · F ≥3:15</td><td>M ≥3:00 · F ≥2:55</td></tr>
-          <tr><td class="term">2.0-Mile Run (50.0)</td><td>M ≤13:25 · F ≤15:30</td><td>M ≤14:05 · F ≤16:45</td><td>M ≤16:58 · F ≤18:20</td></tr>
-          <tr><td class="term">20m HAMR (50.0)</td><td>M ≥87 · F ≥68</td><td>M ≥81 · F ≥59</td><td>M ≥65 · F ≥50</td></tr>
+          <tr><td class="term">Push-Up (15.0)</td><td>67/50</td><td>63/47</td><td>60/44</td><td>56/42</td><td>52/39</td><td>49/36</td><td>45/34</td><td>42/31</td><td>38/28</td></tr>
+          <tr><td class="term">HRPU (15.0)</td><td>52/42</td><td>50/40</td><td>48/38</td><td>46/36</td><td>44/34</td><td>42/32</td><td>40/30</td><td>38/28</td><td>36/26</td></tr>
+          <tr><td class="term">Sit-Up (15.0)</td><td>58/54</td><td>56/50</td><td>54/45</td><td>52/43</td><td>50/41</td><td>48/35</td><td>46/34</td><td>44/32</td><td>42/31</td></tr>
+          <tr><td class="term">CLRC (15.0)</td><td>60/58</td><td>58/56</td><td>56/54</td><td>54/52</td><td>52/50</td><td>50/48</td><td>48/46</td><td>46/44</td><td>44/42</td></tr>
+          <tr><td class="term">Plank (15.0, min:sec)</td><td>3:40/3:35</td><td>3:35/3:30</td><td>3:30/3:25</td><td>3:25/3:20</td><td>3:20/3:15</td><td>3:15/3:10</td><td>3:10/3:05</td><td>3:05/3:00</td><td>3:00/2:55</td></tr>
+          <tr><td class="term">2.0-Mi Run (50.0, ≤min:sec)</td><td>13:25/15:30</td><td>13:35/15:55</td><td>13:42/16:10</td><td>13:56/16:12</td><td>14:05/16:45</td><td>14:30/16:55</td><td>15:09/17:10</td><td>15:28/17:43</td><td>16:58/18:20</td></tr>
+          <tr><td class="term">20m HAMR (50.0, shuttles)</td><td>87/68</td><td>85/65</td><td>84/63</td><td>82/63</td><td>81/59</td><td>77/58</td><td>71/57</td><td>69/53</td><td>65/50</td></tr>
         </tbody>
       </table>
+      <div class="footer-note" style="margin-top:6px;">Each cell reads Male/Female. All values are the threshold to earn maximum points for that component.</div>
 
       <div class="footer-note" style="margin-top:10px;">WHtR is not age/sex-dependent — the same ratio thresholds apply to every member: ≤0.49 = 20.0 pts (Low Risk) · 0.55 = 12.5 pts · ≥0.60 = 0 pts (High Risk).</div>
-      <div class="footer-note" style="margin-top:6px;">2km Walk is a pass/fail max-time standard (not point-scored), only authorized as a cardio alternate when specifically stated on AF Form 469: Male &lt;30 16:16, 40-49 16:23, 60+ 16:58 · Female &lt;30 17:22, 40-49 17:49, 60+ 18:53.</div>
+      <div class="footer-note" style="margin-top:6px;">2km Walk is a pass/fail max-time standard (not point-scored), only authorized as a cardio alternate when specifically stated on AF Form 469: Male &lt;30 16:16, 30-39 16:18, 40-49 16:23, 50-59 16:40, 60+ 16:58 · Female &lt;30 17:22, 30-39 17:28, 40-49 17:49, 50-59 18:11, 60+ 18:53.</div>
 
       <div class="gloss-cat">Environmental &amp; Safety — Quick Reference</div>
       <div class="notes-box">

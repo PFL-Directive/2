@@ -401,18 +401,18 @@
   }
   .exlist td.exsr{width:24%;color:var(--ink);}
   .exlist td.exload{color:var(--ink-soft);}
-  .swap-btn{
-    background:transparent;
+  .swap-picker{
+    background:#fff;
     border:1px solid var(--ink-soft);
-    color:var(--ink-soft);
+    color:var(--ink);
     font-family:'IBM Plex Mono',monospace;
     font-size:10px;
-    padding:3px 7px;
+    padding:3px 5px;
     border-radius:2px;
     cursor:pointer;
-    white-space:nowrap;
+    max-width:220px;
   }
-  .swap-btn:hover{border-color:var(--amber);color:var(--amber);}
+  .swap-picker:hover, .swap-picker:focus{border-color:var(--amber);}
   .exlist th.swapcol, .exlist td.swapcol{width:1%;text-align:right;}
   .eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;}
   .restr-block{border:1px solid var(--panel-line);border-radius:2px;padding:10px 12px;margin-bottom:10px;}
@@ -561,7 +561,7 @@
   .print-btn:hover{border-color:var(--amber);color:var(--amber-bright);}
 
   @media print{
-    .no-print, .swap-btn, th.swapcol, td.swapcol{display:none !important;}
+    .no-print, .swap-picker, th.swapcol, td.swapcol{display:none !important;}
     *{
       -webkit-print-color-adjust:exact !important;
       print-color-adjust:exact !important;
@@ -583,7 +583,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v1.2</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v1.4</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -1884,18 +1884,31 @@ function buildDirective(params){
 
   function exTable(shownList, phaseIdx, scale, dayKey, fullPool){
     const candidatePool = fullPool || shownList;
-    const rows = shownList.map((ex,i)=>{
-      const p = rx(ex.kind, phaseIdx);
-      const load = scale ? p.load + " — reduced volume (~70%)" : p.load;
-      const rowId = `${dayKey}-${i}`;
-      const swapBtn = dayKey ? `<td class="swapcol no-print"><button type="button" class="swap-btn" onclick="swapExercise('${dayKey}',${i})">⟳ Swap</button></td>` : "";
-      return `<tr><td class="exname" id="exname-${rowId}">${ex.name}<span class="focustag">${ex.focus||''}</span></td><td class="exsr" id="exsr-${rowId}">${p.sr}</td><td class="exload" id="exload-${rowId}">${load}</td>${swapBtn}</tr>`;
-    }).join("");
     if(dayKey){
       window.__swap = window.__swap || {};
       window.__swap[dayKey] = { pool: candidatePool.slice(), shown: shownList.slice(), phaseIdx: phaseIdx, scale: !!scale };
     }
-    const swapHead = dayKey ? `<th class="swapcol no-print"></th>` : "";
+    const shownNames = shownList.map(e=>e.name);
+    const rows = shownList.map((ex,i)=>{
+      const p = rx(ex.kind, phaseIdx);
+      const load = scale ? p.load + " — reduced volume (~70%)" : p.load;
+      const rowId = `${dayKey}-${i}`;
+      let swapCell = "";
+      if(dayKey){
+        // Every option already shown elsewhere in this same day is excluded
+        // (no duplicate exercises within a day), except the one currently in
+        // this row, which stays selected. Every remaining option in the pool
+        // is already restriction/equipment-filtered — choosing here is a real
+        // choice among everything safe, not just what got auto-picked.
+        const options = candidatePool
+          .filter(e => e.name === ex.name || !shownNames.includes(e.name))
+          .map(e => `<option value="${escapeHtml(e.name)}" ${e.name===ex.name?'selected':''}>${escapeHtml(e.name)}</option>`)
+          .join("");
+        swapCell = `<td class="swapcol no-print"><select class="swap-picker" onchange="pickExercise('${dayKey}',${i},this.value)">${options}</select></td>`;
+      }
+      return `<tr><td class="exname" id="exname-${rowId}">${ex.name}<span class="focustag">${ex.focus||''}</span></td><td class="exsr" id="exsr-${rowId}">${p.sr}</td><td class="exload" id="exload-${rowId}">${load}</td>${swapCell}</tr>`;
+    }).join("");
+    const swapHead = dayKey ? `<th class="swapcol no-print">Choose Exercise</th>` : "";
     return `<table class="exlist"><thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th>${swapHead}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
@@ -2396,20 +2409,11 @@ function buildDirective(params){
 }
 
 // ---- Swap: substitute a single exercise in place, from the same filtered pool ----
-function swapExercise(dayKey, i){
+function pickExercise(dayKey, i, name){
   const state = window.__swap && window.__swap[dayKey];
   if(!state) return;
-  const pool = state.pool;
-  if(pool.length < 2) return;
-  const current = state.shown[i];
-  let startIdx = pool.findIndex(e=>e.name===current.name);
-  if(startIdx===-1) startIdx = 0;
-  let next = null;
-  for(let step=1; step<=pool.length; step++){
-    const candidate = pool[(startIdx+step)%pool.length];
-    if(!state.shown.some(e=>e.name===candidate.name)){ next = candidate; break; }
-  }
-  if(!next) next = pool[(startIdx+1)%pool.length];
+  const next = state.pool.find(e=>e.name===name);
+  if(!next) return;
   state.shown[i] = next;
   const p = window.__rx(next.kind, state.phaseIdx);
   const load = state.scale ? p.load + " — reduced volume (~70%)" : p.load;
@@ -2878,7 +2882,16 @@ function generateRoster(){
 }
 
 function clearRoster(){
+  const roster = window.__roster || [];
+  if(roster.length === 0) return;
+  const totalEntries = roster.reduce((sum, m) => sum + ((m.progressLog||[]).length), 0);
+  const warning = totalEntries > 0
+    ? `Clear the entire roster? This permanently deletes all ${roster.length} member(s), including ${totalEntries} total progress log entr${totalEntries===1?'y':'ies'} and every PFL assignment. This cannot be undone.`
+    : `Clear the entire roster? This permanently deletes all ${roster.length} member(s). This cannot be undone.`;
+  if(!confirm(warning)) return;
   window.__roster = [];
+  window.__editingIndex = null;
+  updateEditBanner();
   renderRoster();
 }
 

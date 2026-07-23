@@ -583,7 +583,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v1.4</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v1.5</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -2650,8 +2650,15 @@ function toggleRosterDirective(n){
   const btn = document.getElementById('roster-viewbtn-'+n);
   if(!el) return;
   const show = el.style.display === 'none';
+  if(show && el.getAttribute('data-built') === 'false'){
+    const m = (window.__roster||[])[n];
+    if(m){
+      el.innerHTML = buildDirective(m);
+      el.setAttribute('data-built', 'true');
+    }
+  }
   el.style.display = show ? 'block' : 'none';
-  if(btn) btn.textContent = show ? 'Hide Directive' : 'View Directive';
+  if(btn) btn.innerHTML = ACTION_ICONS.directive + (show ? 'Hide Directive' : 'View Directive');
 }
 
 function removeMember(i){
@@ -2718,7 +2725,6 @@ function renderRoster(){
     if(m.preg) restr.push('Pregnancy');
     if(m.standing) restr.push('Standing');
     m.instanceId = 'roster'+i;
-    const directiveHtml = buildDirective(m);
     return `
       <tr>
         <td>${memberLabel(i, m)}</td>
@@ -2737,7 +2743,7 @@ function renderRoster(){
         </td>
       </tr>
       <tr><td colspan="7" style="padding:0;border-bottom:none;">
-        <div id="roster-directive-${i}" class="roster-directive" style="display:none;">${directiveHtml}</div>
+        <div id="roster-directive-${i}" class="roster-directive" style="display:none;" data-built="false"></div>
       </td></tr>
     `;
   }).join("");
@@ -2978,8 +2984,19 @@ function toggleAdminDirective(i){
   const btn = document.getElementById('admin-viewbtn-'+i);
   if(!el) return;
   const show = el.style.display === 'none';
+  if(show && el.getAttribute('data-built') === 'false'){
+    // Built only on first actual open, not preemptively for every roster member
+    // on every render — the fix for render time scaling with roster size.
+    const m = (window.__roster||[])[i];
+    if(m){
+      const assignedPfl = window.__pfls.find(p=>p.id===m.assignedPflId);
+      m.assignedPflLabel = assignedPfl ? pflLabel(assignedPfl) : '';
+      el.innerHTML = buildDirective(m);
+      el.setAttribute('data-built', 'true');
+    }
+  }
   el.style.display = show ? 'block' : 'none';
-  if(btn) btn.textContent = show ? 'Hide Directive' : 'View Directive';
+  if(btn) btn.innerHTML = (show ? ACTION_ICONS.directive : ACTION_ICONS.directive) + (show ? 'Hide Directive' : 'View Directive');
 }
 
 // ---- Roster save/load (JSON file, client-side only — no server round trip) ----
@@ -3113,7 +3130,6 @@ function renderAdminTab(){
     m.instanceId = 'admin'+i;
     const assignedPfl = window.__pfls.find(p=>p.id===m.assignedPflId);
     m.assignedPflLabel = assignedPfl ? pflLabel(assignedPfl) : '';
-    const directiveHtml = buildDirective(m);
     let dueCell = onHold ? (recond.dueDate ? recond.dueDate.toLocaleDateString('en-US',{year:'numeric',month:'short'}) : '<span class="flag-warn">Needs 469 expiration</span>') : 'Standard cycle';
     let amroCell = amro.days===null ? '—' : amro.exempt ? `<span class="flag-ok">N/A</span>` : amro.flagged ? `<span class="flag-overdue">${amro.days}d — REFER</span>` : (amro.days>=300 ? `<span class="flag-warn">${amro.days}d</span>` : `<span class="flag-ok">${amro.days}d</span>`);
     const pflOptions = `<option value="">Unassigned</option>` + window.__pfls.map(p=>`<option value="${p.id}" ${m.assignedPflId===p.id?'selected':''}>${escapeHtml(pflLabel(p))}</option>`).join('');
@@ -3141,7 +3157,7 @@ function renderAdminTab(){
         <div id="admin-checklist-${i}" style="display:none;padding:8px 4px 14px 4px;">
           <ul class="checklist">${checklist.map(c=>`<li><label onchange="this.classList.toggle('done', this.querySelector('input').checked)"><input type="checkbox"><span>${c.t}<span class="cite">(${c.c})</span></span></label></li>`).join("")}</ul>
         </div>
-        <div id="admin-directive-${i}" class="roster-directive" style="display:none;">${directiveHtml}</div>
+        <div id="admin-directive-${i}" class="roster-directive" style="display:none;" data-built="false"></div>
         <div id="admin-progress-${i}" style="display:none;padding:8px 4px 14px 4px;">
           <table class="roster-table" style="margin-bottom:8px;">
             <thead><tr><th>Date</th><th>Waist</th><th>Note</th></tr></thead>

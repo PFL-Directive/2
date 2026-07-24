@@ -572,9 +572,18 @@
     .paper{box-shadow:none;max-width:100%;}
     body{background:#fff;}
     .stamp{transform:none;}
-    .matrix tr, .day, .phase, .profile-strip, .notes-box{page-break-inside:avoid;break-inside:avoid;}
+    /* .phase is now roughly double its old size (regular week + deload week) —
+       forcing the whole thing to avoid a page break wastes large blank areas
+       at the bottom of a page rather than helping. Keep the break rule at the
+       .day level instead, which is small enough that avoiding a mid-table
+       split there is still worth it without wasting a whole page. */
+    .matrix tr, .day, .profile-strip, .notes-box{page-break-inside:avoid;break-inside:avoid;}
     .roster-table tr{page-break-inside:avoid;break-inside:avoid;}
-    .phase-body{display:block !important;}
+    .phase-head, .section-h{page-break-after:avoid;break-after:avoid;}
+    .phase-body{display:block !important;padding:8px 12px 10px;}
+    .day{margin-bottom:6px;padding-bottom:6px;}
+    .exlist th{padding:2px 5px 3px 0;}
+    .exlist td{padding:2px 5px 2px 0;}
     .no-print-toggle{cursor:default !important;}
     .no-print-toggle span[id^="phase-icon-"]{display:none !important;}
   }
@@ -583,7 +592,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v1.5</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v1.9</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -1094,19 +1103,31 @@ function handleDemoFileSelect(event){
   event.target.value = '';
 }
 
-// ---- Shared date math (AFMAN36-2905, 24 Mar 2026, para 3.10.9 / 4.3) ----
+// ---- Shared date math (AFMAN36-2905, 24 Mar 2026, para 3.10.9 / 4.1.2 / 4.1.3 / 4.3) ----
 // Used by both the single-member directive and the Administrative roster tracker,
 // so the two never disagree on the same calculation.
+//
+// Verified against the actual manual text (24 Mar 2026), not assumed:
+//   - Para 3.10.9 (Reconditioning Period): "one (1) calendar month from the day
+//     after returning to duty/from fitness restrictions."
+//   - Para 4.1.2 and 4.1.3 (verbatim, appears in both): "Set the next PFRA due
+//     date to the month after the Reconditioning Period in accordance with
+//     paragraph 3.10.9 after the AF Form 469 expiration."
+// These are two separate steps, not one — the due date is a full month AFTER
+// the Reconditioning Period ends, not the Reconditioning Period itself. Every
+// other due-date reference in the manual is expressed in whole months (never
+// exact days), so this is calculated by month regardless of what day of the
+// month the AF Form 469 actually expires on — a July 5 and a July 31 expiration
+// both land on the same Reconditioning Month and the same due month.
 function computeReconditioning(expiryRaw, onPfraHold){
   if(!onPfraHold) return { text:"", dueDate:null };
-  if(!expiryRaw) return { text:"Enter the AF Form 469 expiration date to calculate the earliest next-PFRA-due month (para 3.10.9).", dueDate:null };
+  if(!expiryRaw) return { text:"Enter the AF Form 469 expiration date to calculate the Reconditioning Period and next-PFRA-due month (para 3.10.9 / 4.1.2).", dueDate:null };
   const exp = new Date(expiryRaw + "T00:00:00");
-  const recond = new Date(exp);
-  recond.setDate(recond.getDate()+1);
-  recond.setMonth(recond.getMonth()+1);
+  const reconditioningMonth = new Date(exp.getFullYear(), exp.getMonth()+1, 1);
+  const dueMonth = new Date(exp.getFullYear(), exp.getMonth()+2, 1);
   return {
-    text: `Next PFRA due month: ${recond.toLocaleDateString('en-US',{year:'numeric',month:'long'})} (one calendar month after AF Form 469 expiration, per para 3.10.9)`,
-    dueDate: recond
+    text: `Reconditioning Period: ${reconditioningMonth.toLocaleDateString('en-US',{year:'numeric',month:'long'})} (para 3.10.9). Next PFRA due month: ${dueMonth.toLocaleDateString('en-US',{year:'numeric',month:'long'})} — the month after the Reconditioning Period (para 4.1.2 / 4.1.3).`,
+    dueDate: dueMonth
   };
 }
 
@@ -1512,131 +1533,131 @@ function buildDirective(params){
     {name:"Battle Ropes Intervals", kind:"battle_ropes", focus:"UE/Core, Low Impact", category:"cardio_alt", avoids:["upper","preg"]},
 
     // Strength — upper
-    {name:"Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Hand Release (HR) Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Dumbbell Chest Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Dumbbell Shoulder Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Renegade Row", kind:"pull", focus:"UE/Core", category:"strength", avoids:["upper","core","preg"]},
-    {name:"Bench Triceps Dip", kind:"dip", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Lat Pull-Down", kind:"lat_pulldown", focus:"UE/Core", category:"strength", avoids:["upper"]},
-    {name:"Rope Face Pull", kind:"pull", focus:"UE/Core", category:"strength", avoids:["upper"]},
-    {name:"Seated Band Row", kind:"pull", focus:"UE", category:"strength", avoids:[]},
-    {name:"Wall Slide / Scapular Retraction", kind:"scap", focus:"UE", category:"strength", avoids:[]},
-    {name:"Seated DB Bicep Curl (light, non-weight-bearing)", kind:"pull", focus:"UE", category:"strength", avoids:[]},
-    {name:"Seated DB Triceps Extension (light, non-weight-bearing)", kind:"pull", focus:"UE", category:"strength", avoids:[]},
+    {name:"Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Hand Release (HR) Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Dumbbell Chest Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Dumbbell Shoulder Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Renegade Row", kind:"pull", focus:"UE/Core", category:"strength", region:"shoulders_back", avoids:["upper","core","preg"]},
+    {name:"Bench Triceps Dip", kind:"dip", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Lat Pull-Down", kind:"lat_pulldown", focus:"UE/Core", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Rope Face Pull", kind:"pull", focus:"UE/Core", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Seated Band Row", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:[]},
+    {name:"Wall Slide / Scapular Retraction", kind:"scap", focus:"UE", category:"strength", region:"shoulders_back", avoids:[]},
+    {name:"Seated DB Bicep Curl (light, non-weight-bearing)", kind:"pull", focus:"UE", category:"strength", region:"arms_chest", avoids:[]},
+    {name:"Seated DB Triceps Extension (light, non-weight-bearing)", kind:"pull", focus:"UE", category:"strength", region:"arms_chest", avoids:[]},
     // Strength — lower / full body
-    {name:"Goblet Squat", kind:"compound_lower", focus:"UE/LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Dumbbell Alternating Lunge", kind:"bodyweight_lower", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Split Squat", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Step Up to Hip Flexion", kind:"step_up", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Glute Bridge", kind:"glute_bridge", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Frog Jump", kind:"frog_jump", focus:"LE", category:"strength", avoids:["lower","run","preg"]},
-    {name:"Farmer's Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
-    {name:"Suitcase Carry", kind:"suitcase_carry", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
-    {name:"Mini-Band Monster Walk", kind:"mini_band_walk", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Dumbbell Thrusters", kind:"thruster", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"MedBall Clean and Press", kind:"medball_clean_press", focus:"UE/LE", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Barbell Back Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Barbell Front Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Trap Bar Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Romanian Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Kettlebell Swing", kind:"kb_swing", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Kettlebell Clean", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Push Press", kind:"compound_upper_press", focus:"UE/LE", category:"strength", avoids:["upper","lower"]},
-    {name:"Pull-Up", kind:"pullup", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Chin-Up", kind:"pullup", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Inverted Row", kind:"inverted_row", focus:"UE/Core", category:"strength", avoids:["upper"]},
-    {name:"Cable Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Lateral Raise", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Bulgarian Split Squat", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Hip Thrust", kind:"hip_thrust", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Sled Push", kind:"sled_work", focus:"UE/LE", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Sled Pull", kind:"sled_work", focus:"UE/LE", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Battle Ropes Waves", kind:"battle_ropes", focus:"UE/Core", category:"strength", avoids:["upper"]},
-    {name:"Sandbag Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
-    {name:"Sandbag Clean", kind:"sandbag_clean", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Tire Flip", kind:"tire_flip", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Wall Ball Shots", kind:"wall_ball", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Box Jump", kind:"frog_jump", focus:"LE", category:"strength", avoids:["lower","run","preg"]},
-    {name:"Broad Jump", kind:"frog_jump", focus:"LE", category:"strength", avoids:["lower","run","preg"]},
-    {name:"Calf Raise", kind:"calf_raise_loaded", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Leg Press (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Leg Extension (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Hamstring Curl (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Hammer Curl", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Overhead Triceps Extension", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Lateral Band Walk", kind:"mini_band_walk", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Incline Dumbbell Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Decline Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Diamond Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Pike Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Arnold Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Landmine Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Single-Arm DB Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Machine Chest Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Cable Chest Fly", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Pec Deck Fly", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Close-Grip Bench Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Floor Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Barbell Bent-Over Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"T-Bar Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Single-Arm DB Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Chest-Supported Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Straight-Arm Pulldown", kind:"lat_pulldown", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Reverse Fly", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Band Pull-Apart", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Barbell Shrug", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Front Raise", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Rear Delt Fly", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Upright Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Cuban Press", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Concentration Curl", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Preacher Curl", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Cable Curl", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Skull Crusher", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Cable Lateral Raise", kind:"isolation_light", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Zercher Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Overhead Squat", kind:"barbell_compound", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Sumo Squat", kind:"compound_lower", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Box Squat", kind:"barbell_compound", focus:"LE", category:"strength", avoids:["lower","preg"]},
-    {name:"Pause Squat", kind:"barbell_compound", focus:"LE", category:"strength", avoids:["lower","preg"]},
-    {name:"Conventional Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Sumo Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Single-Leg RDL", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Good Morning", kind:"hinge_pattern", focus:"LE/Core", category:"strength", avoids:["lower","preg"]},
-    {name:"Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Curtsy Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Lateral Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Deficit Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Cable Pull-Through", kind:"hip_thrust", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Banded Hip Abduction", kind:"mini_band_walk", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Clamshell", kind:"mini_band_walk", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Single-Leg Glute Bridge", kind:"glute_bridge", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Donkey Kick", kind:"glute_bridge", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Barbell Hip Thrust", kind:"hip_thrust", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Seated Calf Raise", kind:"calf_raise_loaded", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Standing Calf Press (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Turkish Get-Up", kind:"thruster", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Man Maker", kind:"thruster", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Devil Press", kind:"thruster", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Bear Crawl", kind:"mountain_climbers", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
-    {name:"Sled Drag", kind:"sled_work", focus:"UE/LE", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Kettlebell Snatch", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Kettlebell Clean and Jerk", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Power Clean (light)", kind:"barbell_compound", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Sandbag Over Shoulder", kind:"sandbag_clean", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower","preg"]},
-    {name:"Yoke Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", avoids:["upper","lower"]},
-    {name:"Log Press", kind:"compound_upper_press", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Smith Machine Squat", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Assisted Pull-Up Machine", kind:"pullup", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Hack Squat (machine)", kind:"leg_machine", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Glute Ham Raise", kind:"stability_ball_curl", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Nordic Hamstring Curl", kind:"stability_ball_curl", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Cable Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", avoids:["lower"]},
-    {name:"Dumbbell Pullover", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Landmine Row", kind:"pull", focus:"UE", category:"strength", avoids:["upper"]},
-    {name:"Weighted Step-Up", kind:"step_up", focus:"LE/Core", category:"strength", avoids:["lower"]},
-    {name:"Banded Pull-Through", kind:"hip_thrust", focus:"LE", category:"strength", avoids:["lower"]},
+    {name:"Goblet Squat", kind:"compound_lower", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Dumbbell Alternating Lunge", kind:"bodyweight_lower", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Split Squat", kind:"split_squat", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Step Up to Hip Flexion", kind:"step_up", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Glute Bridge", kind:"glute_bridge", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Frog Jump", kind:"frog_jump", focus:"LE", category:"strength", region:"legs", avoids:["lower","run","preg"]},
+    {name:"Farmer's Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower"]},
+    {name:"Suitcase Carry", kind:"suitcase_carry", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower"]},
+    {name:"Mini-Band Monster Walk", kind:"mini_band_walk", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Dumbbell Thrusters", kind:"thruster", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"MedBall Clean and Press", kind:"medball_clean_press", focus:"UE/LE", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Barbell Back Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Barbell Front Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Trap Bar Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Romanian Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Kettlebell Swing", kind:"kb_swing", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Kettlebell Clean", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Push Press", kind:"compound_upper_press", focus:"UE/LE", category:"strength", region:"shoulders_back", avoids:["upper","lower"]},
+    {name:"Pull-Up", kind:"pullup", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Chin-Up", kind:"pullup", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Inverted Row", kind:"inverted_row", focus:"UE/Core", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Cable Row", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Lateral Raise", kind:"isolation_light", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Bulgarian Split Squat", kind:"split_squat", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Hip Thrust", kind:"hip_thrust", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Sled Push", kind:"sled_work", focus:"UE/LE", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Sled Pull", kind:"sled_work", focus:"UE/LE", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Battle Ropes Waves", kind:"battle_ropes", focus:"UE/Core", category:"strength", region:"legs", avoids:["upper"]},
+    {name:"Sandbag Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower"]},
+    {name:"Sandbag Clean", kind:"sandbag_clean", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Tire Flip", kind:"tire_flip", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Wall Ball Shots", kind:"wall_ball", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Box Jump", kind:"frog_jump", focus:"LE", category:"strength", region:"legs", avoids:["lower","run","preg"]},
+    {name:"Broad Jump", kind:"frog_jump", focus:"LE", category:"strength", region:"legs", avoids:["lower","run","preg"]},
+    {name:"Calf Raise", kind:"calf_raise_loaded", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Leg Press (machine)", kind:"leg_machine", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Leg Extension (machine)", kind:"leg_machine", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Hamstring Curl (machine)", kind:"leg_machine", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Hammer Curl", kind:"isolation_light", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Overhead Triceps Extension", kind:"isolation_light", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Lateral Band Walk", kind:"mini_band_walk", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Incline Dumbbell Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Decline Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Diamond Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Pike Push-Up", kind:"bodyweight_upper", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Arnold Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Landmine Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Single-Arm DB Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Machine Chest Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Cable Chest Fly", kind:"isolation_light", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Pec Deck Fly", kind:"isolation_light", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Close-Grip Bench Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Floor Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Barbell Bent-Over Row", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"T-Bar Row", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Single-Arm DB Row", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Chest-Supported Row", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Straight-Arm Pulldown", kind:"lat_pulldown", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Reverse Fly", kind:"isolation_light", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Band Pull-Apart", kind:"isolation_light", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Barbell Shrug", kind:"isolation_light", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Front Raise", kind:"isolation_light", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Rear Delt Fly", kind:"isolation_light", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Upright Row", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Cuban Press", kind:"isolation_light", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Concentration Curl", kind:"isolation_light", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Preacher Curl", kind:"isolation_light", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Cable Curl", kind:"isolation_light", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Skull Crusher", kind:"isolation_light", focus:"UE", category:"strength", region:"arms_chest", avoids:["upper"]},
+    {name:"Cable Lateral Raise", kind:"isolation_light", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Zercher Squat", kind:"barbell_compound", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Overhead Squat", kind:"barbell_compound", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Sumo Squat", kind:"compound_lower", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Box Squat", kind:"barbell_compound", focus:"LE", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Pause Squat", kind:"barbell_compound", focus:"LE", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Conventional Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Sumo Deadlift", kind:"hinge_pattern", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Single-Leg RDL", kind:"hinge_pattern", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Good Morning", kind:"hinge_pattern", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower","preg"]},
+    {name:"Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Curtsy Lunge", kind:"split_squat", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Lateral Lunge", kind:"split_squat", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Deficit Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Cable Pull-Through", kind:"hip_thrust", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Banded Hip Abduction", kind:"mini_band_walk", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Clamshell", kind:"mini_band_walk", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Single-Leg Glute Bridge", kind:"glute_bridge", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Donkey Kick", kind:"glute_bridge", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Barbell Hip Thrust", kind:"hip_thrust", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Seated Calf Raise", kind:"calf_raise_loaded", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Standing Calf Press (machine)", kind:"leg_machine", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Turkish Get-Up", kind:"thruster", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Man Maker", kind:"thruster", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Devil Press", kind:"thruster", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Bear Crawl", kind:"mountain_climbers", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower"]},
+    {name:"Sled Drag", kind:"sled_work", focus:"UE/LE", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Kettlebell Snatch", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Kettlebell Clean and Jerk", kind:"kb_swing", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Power Clean (light)", kind:"barbell_compound", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Sandbag Over Shoulder", kind:"sandbag_clean", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower","preg"]},
+    {name:"Yoke Carry", kind:"farmers_carry", focus:"UE/LE/Core", category:"strength", region:"legs", avoids:["upper","lower"]},
+    {name:"Log Press", kind:"compound_upper_press", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Smith Machine Squat", kind:"leg_machine", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Assisted Pull-Up Machine", kind:"pullup", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Hack Squat (machine)", kind:"leg_machine", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Glute Ham Raise", kind:"stability_ball_curl", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Nordic Hamstring Curl", kind:"stability_ball_curl", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Cable Reverse Lunge", kind:"split_squat", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Dumbbell Pullover", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Landmine Row", kind:"pull", focus:"UE", category:"strength", region:"shoulders_back", avoids:["upper"]},
+    {name:"Weighted Step-Up", kind:"step_up", focus:"LE/Core", category:"strength", region:"legs", avoids:["lower"]},
+    {name:"Banded Pull-Through", kind:"hip_thrust", focus:"LE", category:"strength", region:"legs", avoids:["lower"]},
 
     // Core — standard
     {name:"Sit-Up", kind:"dynamic_core", focus:"Core", category:"core", avoids:["core","standing"]},
@@ -1870,6 +1891,22 @@ function buildDirective(params){
       return libraryPool(["cardio","cardio_alt"]);
     }
     if(kind==="strength"){ return libraryPool(["strength"]); }
+    if(kind==="arms_chest"){
+      const base = libraryPool(["strength"]);
+      const pool = base.filter(e=>e.region==="arms_chest");
+      return pool.length>=3 ? pool : base;
+    }
+    if(kind==="shoulders_back"){
+      const base = libraryPool(["strength"]);
+      const pool = base.filter(e=>e.region==="shoulders_back");
+      return pool.length>=3 ? pool : base;
+    }
+    if(kind==="legcore"){
+      const strengthBase = libraryPool(["strength"]);
+      const legPool = strengthBase.filter(e=>e.region==="legs");
+      const corePoolPart = (R.core||R.standing) ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]);
+      return legPool.concat(corePoolPart);
+    }
     if(kind==="core"){ return (R.core||R.standing) ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]); }
     if(kind==="mobility"){
       if(R.lowerFull){
@@ -1882,34 +1919,59 @@ function buildDirective(params){
     }
   }
 
-  function exTable(shownList, phaseIdx, scale, dayKey, fullPool){
-    const candidatePool = fullPool || shownList;
-    if(dayKey){
-      window.__swap = window.__swap || {};
-      window.__swap[dayKey] = { pool: candidatePool.slice(), shown: shownList.slice(), phaseIdx: phaseIdx, scale: !!scale };
-    }
+  // Builds just the <thead>/<tbody> content for one exercise table, reading
+  // current state from window.__swap[dayKey] — shared by the initial render
+  // and by add/remove/pick, so all three always reflect the same live state
+  // instead of drifting out of sync with each other.
+  function buildExTableInner(dayKey){
+    const state = window.__swap[dayKey];
+    const shownList = state.shown;
+    const candidatePool = state.pool;
+    const phaseIdx = state.phaseIdx;
+    const scale = state.scale;
     const shownNames = shownList.map(e=>e.name);
     const rows = shownList.map((ex,i)=>{
       const p = rx(ex.kind, phaseIdx);
       const load = scale ? p.load + " — reduced volume (~70%)" : p.load;
       const rowId = `${dayKey}-${i}`;
-      let swapCell = "";
-      if(dayKey){
-        // Every option already shown elsewhere in this same day is excluded
-        // (no duplicate exercises within a day), except the one currently in
-        // this row, which stays selected. Every remaining option in the pool
-        // is already restriction/equipment-filtered — choosing here is a real
-        // choice among everything safe, not just what got auto-picked.
-        const options = candidatePool
-          .filter(e => e.name === ex.name || !shownNames.includes(e.name))
-          .map(e => `<option value="${escapeHtml(e.name)}" ${e.name===ex.name?'selected':''}>${escapeHtml(e.name)}</option>`)
-          .join("");
-        swapCell = `<td class="swapcol no-print"><select class="swap-picker" onchange="pickExercise('${dayKey}',${i},this.value)">${options}</select></td>`;
-      }
-      return `<tr><td class="exname" id="exname-${rowId}">${ex.name}<span class="focustag">${ex.focus||''}</span></td><td class="exsr" id="exsr-${rowId}">${p.sr}</td><td class="exload" id="exload-${rowId}">${load}</td>${swapCell}</tr>`;
+      // Every option already shown elsewhere in this same day is excluded
+      // (no duplicate exercises within a day), except the one currently in
+      // this row, which stays selected. Every remaining option in the pool
+      // is already restriction/equipment-filtered — choosing here is a real
+      // choice among everything safe, not just what got auto-picked.
+      const options = candidatePool
+        .filter(e => e.name === ex.name || !shownNames.includes(e.name))
+        .map(e => `<option value="${escapeHtml(e.name)}" ${e.name===ex.name?'selected':''}>${escapeHtml(e.name)}</option>`)
+        .join("");
+      const swapCell = `<td class="swapcol no-print"><select class="swap-picker" onchange="pickExercise('${dayKey}',${i},this.value)">${options}</select></td>`;
+      const removeDisabled = shownList.length<=1 ? 'disabled title="At least one exercise must remain"' : '';
+      const removeCell = `<td class="swapcol no-print"><button type="button" class="swap-picker" style="cursor:pointer;" onclick="removeExerciseFromDay('${dayKey}',${i})" ${removeDisabled}>✕ Remove</button></td>`;
+      return `<tr><td class="exname" id="exname-${rowId}">${ex.name}<span class="focustag">${ex.focus||''}</span></td><td class="exsr" id="exsr-${rowId}">${p.sr}</td><td class="exload" id="exload-${rowId}">${load}</td>${swapCell}${removeCell}</tr>`;
     }).join("");
-    const swapHead = dayKey ? `<th class="swapcol no-print">Choose Exercise</th>` : "";
-    return `<table class="exlist"><thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th>${swapHead}</tr></thead><tbody>${rows}</tbody></table>`;
+    const addOptions = candidatePool.filter(e=>!shownNames.includes(e.name));
+    const addControl = addOptions.length > 0 ? `
+      <tr class="no-print"><td colspan="5" style="padding:8px 4px;">
+        <select id="addpick-${dayKey}" class="swap-picker" style="max-width:220px;">
+          ${addOptions.map(e=>`<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)}</option>`).join('')}
+        </select>
+        <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addExerciseToDay('${dayKey}')">+ Add Exercise</button>
+      </td></tr>` : '';
+    return `<thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th><th class="swapcol no-print">Choose Exercise</th><th class="swapcol no-print"></th></tr></thead><tbody>${rows}${addControl}</tbody>`;
+  }
+
+  function exTable(shownList, phaseIdx, scale, dayKey, fullPool){
+    const candidatePool = fullPool || shownList;
+    if(dayKey){
+      window.__swap = window.__swap || {};
+      window.__swap[dayKey] = { pool: candidatePool.slice(), shown: shownList.slice(), phaseIdx: phaseIdx, scale: !!scale };
+      return `<table class="exlist" id="table-${dayKey}">${buildExTableInner(dayKey)}</table>`;
+    }
+    const rows = shownList.map((ex)=>{
+      const p = rx(ex.kind, phaseIdx);
+      const load = scale ? p.load + " — reduced volume (~70%)" : p.load;
+      return `<tr><td class="exname">${ex.name}<span class="focustag">${ex.focus||''}</span></td><td class="exsr">${p.sr}</td><td class="exload">${load}</td></tr>`;
+    }).join("");
+    return `<table class="exlist"><thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   const dayNotes = {
@@ -1917,23 +1979,17 @@ function buildDirective(params){
             R.run ? "Impact-free training toward whatever cardio modality is authorized on the AF Form 469 (HAMR, or 2km walk only if specifically stated — the walk is not a default alternate)." :
             cardioModality ? "Excused from the 2.0-mile run specifically, cleared for 20m HAMR — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Programming favors shuttle/interval work matching HAMR demands." :
             R.lower ? "Impact-free modality selected to protect the restricted joint." : "",
-    strength: (R.upper && R.lower) ? "Both upper and lower body restricted — kept to seated, pain-free-range work only. Escalate to medical provider for a fuller program." :
+    upperStrength: (R.upper && R.lower) ? "Both upper and lower body restricted — kept to seated, pain-free-range work only. Escalate to medical provider for a fuller program." :
               R.upper ? "No push-up loading — coordinate progression with medical provider before reintroducing." :
               strengthModality ? "Excused from the timed push-up specifically, cleared for 2-min HRPU — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Full upper-body programming continues; HRPU pattern is prioritized." :
               R.lower ? "No loaded squat/lunge patterns — upper-body focus to protect the restricted joint." : "",
-    core: (R.core||R.standing) ? "No sit-ups, crunches, or sustained plank until profile clears." :
+    legCore: (R.core||R.standing) ? "No sit-ups, crunches, or sustained plank until profile clears." :
           coreModality ? "Excused from the timed sit-up specifically, cleared for CLRC or timed plank — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Full core programming continues; CLRC/plank pattern is prioritized." : "",
-    mobility: R.lower ? "Keep load off the restricted joint — coordinate with any PT-prescribed corrective work." : ""
+    recovery: R.lower ? "Keep load off the restricted joint — coordinate with any PT-prescribed corrective work." : ""
   };
 
   const dayTitles = {
-    cardio: R.preg ? "Cardio — Low Impact (OB-Cleared)" : cardioModality ? "Cardio — HAMR Preparation (Modality Exemption)" : (R.run || R.lower) ? "Cardio — Alternate Modality" : "Cardio — Run Development",
-    strength: (R.upper && R.lower) ? "Upper Extremity — Seated / Pain-Free Range Only" :
-              R.upper ? "Upper Extremity — Lower Body & Core-Safe Focus" :
-              strengthModality ? "Upper Extremity — HRPU Progression (Modality Exemption)" :
-              R.lower ? "Upper Extremity — Focus (Lower Restricted)" : "Upper Extremity — Push-Up Progression",
-    core: (R.core||R.standing) ? "Core — Restriction-Safe" : coreModality ? "Core — CLRC/Plank Progression (Modality Exemption)" : "Core — Endurance Work",
-    mobility: "Mobility & Recovery"
+    cardio: R.preg ? "Cardio — Low Impact (OB-Cleared)" : cardioModality ? "Cardio — HAMR Preparation (Modality Exemption)" : (R.run || R.lower) ? "Cardio — Alternate Modality" : "Cardio — Run Development"
   };
 
   const phases = [];
@@ -2128,40 +2184,43 @@ function buildDirective(params){
 
   const phaseHTML = phases.map((p, idx) => {
     let cardioPool = pickPool("cardio");
-    let strengthPool = pickPool("strength");
-    let corePool = pickPool("core");
-    let mobilityPool = pickPool("mobility");
+    let armsChestPool = pickPool("arms_chest");
+    let shouldersBackPool = pickPool("shoulders_back");
+    let legCorePool = pickPool("legcore");
+    let recoveryPool = pickPool("mobility");
     let cardioSel = selectFromPool(cardioPool, idx, 5);
-    let strengthSel = selectFromPool(strengthPool, idx, 5);
-    let coreSel = selectFromPool(corePool, idx, 5);
-    let mobilitySel = selectFromPool(mobilityPool, idx, 5);
+    let armsChestSel = selectFromPool(armsChestPool, idx, 5);
+    let shouldersBackSel = selectFromPool(shouldersBackPool, idx, 5);
+    let legCoreSel = selectFromPool(legCorePool, idx, 5);
+    let recoverySel = selectFromPool(recoveryPool, idx, 5);
     if(cardioModality) cardioSel = prioritize(cardioSel, cardioPool, e=>e.name.includes("HAMR")||e.name.includes("Shuttle")||e.name.includes("Ladder"));
-    if(strengthModality) strengthSel = prioritize(strengthSel, strengthPool, e=>e.name.includes("Hand Release"));
-    if(coreModality) coreSel = prioritize(coreSel, corePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
+    if(strengthModality) armsChestSel = prioritize(armsChestSel, armsChestPool, e=>e.name.includes("Hand Release"));
+    if(coreModality) legCoreSel = prioritize(legCoreSel, legCorePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
     const k = (d)=>`${instanceId}-p${idx}-${d}`;
-    return `
-    <div class="phase">
-      <div class="phase-head no-print-toggle" onclick="togglePhase('${instanceId}-phase${idx}')" style="cursor:pointer;">
-        <span class="name">${p.name}</span><span class="weeks">${p.weeks}</span>
-        <span id="phase-icon-${instanceId}-phase${idx}" style="float:right;font-family:'IBM Plex Mono',monospace;">▾</span>
-      </div>
-      <div class="phase-body" id="phase-body-${instanceId}-phase${idx}">
+
+    // Renders the 5-day week. isDeload=true scales volume/load down (~70%) and
+    // deliberately omits the high-intensity HIIT/HAMR/sprint-file additions —
+    // those are inherently high-intensity content that doesn't belong in a
+    // week whose whole purpose is reduced load.
+    function renderWeek(isDeload){
+      const kk = (d)=> isDeload ? k(d+'-deload') : k(d);
+      return `
         <div class="day">
-          <div class="dname">Day 1 · ${dayTitles.cardio}</div>
+          <div class="dname">Day 1 · ${dayTitles.cardio}${isDeload?' (Deload)':''}</div>
           ${dayNotes.cardio?`<div class="dnote">${dayNotes.cardio}</div>`:""}
-          ${exTable(cardioSel, idx, false, k('cardio'), cardioPool)}
-          ${(cardioType==="none" && !R.preg) ? `
+          ${exTable(cardioSel, idx, isDeload, kk('cardio'), cardioPool)}
+          ${!isDeload && (cardioType==="none" && !R.preg) ? `
           <table class="exlist" style="margin-top:6px;">
             <tbody>${staticExRow(longSlowRunPrescription(idx, phases.length))}</tbody>
           </table>` : ""}
-          ${(!R.preg && (cardioType==="none" || cardioModality)) ? (() => {
+          ${!isDeload && (!R.preg && (cardioType==="none" || cardioModality)) ? (() => {
             const h = hamrPrescription(idx);
             return `
           <div class="notes-box" style="margin-top:8px;border-left-color:var(--amber);">
             <b>${h.name}</b><br>${h.text}
           </div>`;
           })() : ""}
-          ${(cardioType==="none" && !R.preg) ? (() => {
+          ${!isDeload && (cardioType==="none" && !R.preg) ? (() => {
             const sd = computeSprintDay(idx, phases.length, sprintBaselineSec, sprintReassessSec);
             return `
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day (1x/week) — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
@@ -2170,7 +2229,7 @@ function buildDirective(params){
             <tbody>${sd.rows.map(r=>staticExRow(r)).join("")}</tbody>
           </table>`;
           })() : ""}
-          ${((cardioType==="modality" || cardioType==="component") && !R.preg) ? (() => {
+          ${!isDeload && ((cardioType==="modality" || cardioType==="component") && !R.preg) ? (() => {
             const gl = GAINS_LAB_WEEKS[idx % GAINS_LAB_WEEKS.length];
             return `
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (1x/week, Gains Lab Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
@@ -2178,27 +2237,43 @@ function buildDirective(params){
             <tbody>${staticExRow({name:`Row — ${gl.category}`, sr: gl.name, load: gl.subs})}</tbody>
           </table>`;
           })() : ""}
+          ${isDeload ? `<div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>` : ""}
         </div>
         <div class="day">
-          <div class="dname">Day 2 · ${dayTitles.strength}</div>
-          ${dayNotes.strength?`<div class="dnote">${dayNotes.strength}</div>`:""}
-          ${exTable(strengthSel, idx, false, k('strength'), strengthPool)}
+          <div class="dname">Day 2 · Arms &amp; Chest${isDeload?' (Deload)':''}</div>
+          ${dayNotes.upperStrength?`<div class="dnote">${dayNotes.upperStrength}</div>`:""}
+          ${exTable(armsChestSel, idx, isDeload, kk('armschest'), armsChestPool)}
         </div>
         <div class="day">
-          <div class="dname">Day 3 · ${dayTitles.core}</div>
-          ${dayNotes.core?`<div class="dnote">${dayNotes.core}</div>`:""}
-          ${exTable(coreSel, idx, false, k('core'), corePool)}
+          <div class="dname">Day 3 · Shoulders &amp; Back${isDeload?' (Deload)':''}</div>
+          ${dayNotes.upperStrength?`<div class="dnote">${dayNotes.upperStrength}</div>`:""}
+          ${exTable(shouldersBackSel, idx, isDeload, kk('shouldersback'), shouldersBackPool)}
         </div>
         <div class="day">
-          <div class="dname">Day 4 · ${dayTitles.mobility}</div>
-          ${dayNotes.mobility?`<div class="dnote">${dayNotes.mobility}</div>`:""}
-          ${exTable(mobilitySel, idx, false, k('mobility'), mobilityPool)}
+          <div class="dname">Day 4 · Leg &amp; Core${isDeload?' (Deload)':''}</div>
+          ${dayNotes.legCore?`<div class="dnote">${dayNotes.legCore}</div>`:""}
+          ${exTable(legCoreSel, idx, isDeload, kk('legcore'), legCorePool)}
         </div>
         <div class="day">
-          <div class="dname">Day 5 · Repeat, Reduced Volume</div>
-          <div class="ddesc">Cardio and strength work repeated at lighter volume. Rest or active recovery remaining days.</div>
-          ${exTable(cardioSel.slice(0,2).concat(strengthSel.slice(0,2)), idx, true, k('day5'), cardioPool.concat(strengthPool))}
+          <div class="dname">Day 5 · Recovery</div>
+          <div class="ddesc">Active recovery — light mobility and stretching, not a loaded training session.</div>
+          ${dayNotes.recovery?`<div class="dnote">${dayNotes.recovery}</div>`:""}
+          ${exTable(recoverySel, idx, false, kk('recovery'), recoveryPool)}
         </div>
+      `;
+    }
+
+    return `
+    <div class="phase">
+      <div class="phase-head no-print-toggle" onclick="togglePhase('${instanceId}-phase${idx}')" style="cursor:pointer;">
+        <span class="name">${p.name}</span><span class="weeks">${p.weeks}</span>
+        <span id="phase-icon-${instanceId}-phase${idx}" style="float:right;font-family:'IBM Plex Mono',monospace;">▾</span>
+      </div>
+      <div class="phase-body" id="phase-body-${instanceId}-phase${idx}">
+        <h4 class="section-h" style="margin-top:0;">Regular Weeks</h4>
+        ${renderWeek(false)}
+        <h4 class="section-h" style="margin-top:16px;border-top:2px dashed rgba(32,36,31,0.3);padding-top:14px;">Final Week of This Phase — Deload</h4>
+        ${renderWeek(true)}
       </div>
     </div>
   `;
@@ -2260,6 +2335,10 @@ function buildDirective(params){
         <div class="cell"><div class="k">Height</div><div class="v">${Math.floor(height/12)}'${height%12}"</div></div>
         <div class="cell"><div class="k">Weight</div><div class="v">${weight} lb</div></div>
         <div class="cell"><div class="k">Ability</div><div class="v">L${ability}</div></div>
+        <div class="cell" style="background:${onPfraHold ? (recondInfo.dueDate ? 'rgba(161,51,51,0.08)' : 'rgba(200,121,31,0.08)') : 'rgba(60,110,71,0.08)'};">
+          <div class="k">PFRA Due</div>
+          <div class="v" style="font-size:13px;">${R.preg ? 'Postpartum-Driven' : onPfraHold ? (recondInfo.dueDate ? recondInfo.dueDate.toLocaleDateString('en-US',{year:'numeric',month:'short'}) : 'Needs 469 date') : 'Standard Cycle'}</div>
+        </div>
       </div>
 
       <table style="width:100%;border-collapse:collapse;margin:10px 0 16px;">
@@ -2405,24 +2484,46 @@ function buildDirective(params){
     <button class="print-btn no-print" onclick="window.print()">Print / Save as PDF</button>
   `;
   window.__rx = rx;
+  window.__buildExTableInner = buildExTableInner;
   return html;
 }
 
-// ---- Swap: substitute a single exercise in place, from the same filtered pool ----
+// ---- Swap/Add/Remove: all three mutate window.__swap[dayKey].shown, then
+// re-render that one table from current state — keeps the swap picker, the
+// add-exercise dropdown, and the remove buttons always consistent with each
+// other instead of drifting out of sync after a change.
+function reRenderExTable(dayKey){
+  const table = document.getElementById('table-'+dayKey);
+  if(!table) return;
+  table.innerHTML = window.__buildExTableInner(dayKey);
+}
+
 function pickExercise(dayKey, i, name){
   const state = window.__swap && window.__swap[dayKey];
   if(!state) return;
   const next = state.pool.find(e=>e.name===name);
   if(!next) return;
   state.shown[i] = next;
-  const p = window.__rx(next.kind, state.phaseIdx);
-  const load = state.scale ? p.load + " — reduced volume (~70%)" : p.load;
-  const nameEl = document.getElementById(`exname-${dayKey}-${i}`);
-  const srEl = document.getElementById(`exsr-${dayKey}-${i}`);
-  const loadEl = document.getElementById(`exload-${dayKey}-${i}`);
-  if(nameEl) nameEl.innerHTML = `${next.name}<span class="focustag">${next.focus||''}</span>`;
-  if(srEl) srEl.textContent = p.sr;
-  if(loadEl) loadEl.textContent = load;
+  reRenderExTable(dayKey);
+}
+
+function addExerciseToDay(dayKey){
+  const state = window.__swap && window.__swap[dayKey];
+  if(!state) return;
+  const select = document.getElementById('addpick-'+dayKey);
+  if(!select || !select.value) return;
+  const toAdd = state.pool.find(e=>e.name===select.value);
+  if(!toAdd) return;
+  state.shown.push(toAdd);
+  reRenderExTable(dayKey);
+}
+
+function removeExerciseFromDay(dayKey, i){
+  const state = window.__swap && window.__swap[dayKey];
+  if(!state) return;
+  if(state.shown.length <= 1) return; // always leave at least one exercise for the day
+  state.shown.splice(i, 1);
+  reRenderExTable(dayKey);
 }
 
 // ---- Collect params from the main intake form ----
